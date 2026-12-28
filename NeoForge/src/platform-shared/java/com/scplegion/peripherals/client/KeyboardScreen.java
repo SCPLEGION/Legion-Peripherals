@@ -33,11 +33,11 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 
 	@Override
 	protected void init() {
-		this.minecraft.mouseHandler.grabMouse();
+		if (this.keyHandler != null)this.keyHandler.release();
+		this.minecraft.mouseHandler.grabMouse(); // Closes the screen
 		this.minecraft.screen = this;
 		KeyMapping.releaseAll();
 		super.init();
-		if (this.keyHandler != null)this.keyHandler.release();
 		this.keyHandler = this.addRenderableWidget(new KeyboardWidget(this));
 		this.setFocused(this.keyHandler);
 	}
@@ -80,6 +80,16 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 		this.keyHandler.release();
 		this.minecraft.player.closeContainer();
 		super.onClose();
+	}
+
+	/** Also called when something else closes the screen, for example the death of the player. */
+	@Override
+	public void removed() {
+		if (this.keyHandler != null && this.keyHandler.isMouseLocked()) {
+			this.keyHandler.release();
+			InputConstants.grabOrReleaseMouse(this.minecraft.getWindow().getWindow(), InputConstants.CURSOR_NORMAL, this.minecraft.mouseHandler.xpos(), this.minecraft.mouseHandler.ypos());
+		}
+		super.removed();
 	}
 
 	@Override

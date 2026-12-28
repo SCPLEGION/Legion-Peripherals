@@ -296,6 +296,10 @@ public class KeyboardWidget extends AbstractWidget {
 		}
 	}
 
+	public boolean isMouseLocked() {
+		return mouseLocked;
+	}
+
 	public void release() {
 		for (int key = 0; key < this.keysDown.size(); ++key) {
 			if (this.keysDown.get(key)) {
