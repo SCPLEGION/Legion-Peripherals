@@ -13,6 +13,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.scplegion.peripherals.menu.KeyboardMenu;
 
 public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
@@ -35,7 +37,8 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 		this.minecraft.screen = this;
 		KeyMapping.releaseAll();
 		super.init();
-		this.keyHandler = this.addRenderableWidget(new KeyboardWidget());
+		if (this.keyHandler != null)this.keyHandler.release();
+		this.keyHandler = this.addRenderableWidget(new KeyboardWidget(this));
 		this.setFocused(this.keyHandler);
 	}
 
@@ -48,6 +51,28 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 	@Override
 	public boolean mouseScrolled(double d, double e, double f, double g) {
 		return super.mouseScrolled(d, e, f, g);
+	}
+
+	@Override
+	public void mouseMoved(double x, double y) {
+		this.keyHandler.onMouseMoved(x, y);
+	}
+
+	/**
+	 * The mouse normally turns the player while this screen is open. When it is locked the cursor stays hidden, but the
+	 * movement goes to the computer.
+	 */
+	void setMouseLocked(boolean locked) {
+		if (locked) {
+			long window = this.minecraft.getWindow().getWindow();
+			this.minecraft.mouseHandler.releaseMouse();
+			InputConstants.grabOrReleaseMouse(window, InputConstants.CURSOR_DISABLED, this.minecraft.mouseHandler.xpos(), this.minecraft.mouseHandler.ypos());
+			this.minecraft.mouseHandler.setIgnoreFirstMove();
+		} else {
+			this.minecraft.mouseHandler.grabMouse();
+			this.minecraft.screen = this;
+			KeyMapping.releaseAll();
+		}
 	}
 
 	@Override

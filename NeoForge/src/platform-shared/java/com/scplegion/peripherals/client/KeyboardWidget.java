@@ -24,10 +24,14 @@ public class KeyboardWidget extends AbstractWidget {
 	private float rebootTimer = -1.0F;
 	private float shutdownTimer = -1.0F;
 	private final BitSet keysDown = new BitSet(256);
+	private final KeyboardScreen screen;
 	private MonitorHandler monHandler;
+	private boolean mouseLocked;
+	private double lastX = Double.NaN, lastY, moveX, moveY;
 
-	public KeyboardWidget() {
+	public KeyboardWidget(KeyboardScreen screen) {
 		super(0, 0, 0, 0, Component.empty());
+		this.screen = screen;
 	}
 
 	@Override
@@ -43,6 +47,9 @@ public class KeyboardWidget extends AbstractWidget {
 	public boolean keyPressed(int key, int scancode, int modifiers) {
 		if (key == 256) {
 			return false;
+		} else if (Keys.MOUSE_LOCK.matches(key, scancode)) {
+			setMouseLocked(!mouseLocked);
+			return true;
 		} else {
 			if ((modifiers & 2) != 0) {
 				switch (key) {
@@ -165,7 +172,56 @@ public class KeyboardWidget extends AbstractWidget {
 		return true;
 	}
 
+	private void setMouseLocked(boolean locked) {
+		if (mouseLocked == locked)return;
+		mouseLocked = locked;
+		lastX = Double.NaN;
+		moveX = moveY = 0;
+		if (monHandler != null) {
+			monHandler.onOffScreen();
+			monHandler = null;
+		}
+		screen.setMouseLocked(locked);
+		CompoundTag tag = new CompoundTag();
+		tag.putString("action", "mouseLock");
+		tag.putBoolean("v", locked);
+		Network.sendToContainer(tag);
+	}
+
+	public void onMouseMoved(double x, double y) {
+		if (!mouseLocked)return;
+		if (!Double.isNaN(lastX)) {
+			moveX += x - lastX;
+			moveY += y - lastY;
+		}
+		lastX = x;
+		lastY = y;
+	}
+
+	private void sendMouseMove() {
+		double scale = mc.getWindow().getScreenWidth() / (double) mc.getWindow().getGuiScaledWidth();
+		int x = (int) Math.round(moveX * scale);
+		int y = (int) Math.round(moveY * scale);
+		if (x == 0 && y == 0)return;
+		moveX -= x / scale;
+		moveY -= y / scale;
+		CompoundTag tag = new CompoundTag();
+		tag.putString("action", "mouseMove");
+		tag.putInt("x", x);
+		tag.putInt("y", y);
+		Network.sendToContainer(tag);
+	}
+
+	private void sendMouse(String action, int value) {
+		CompoundTag tag = new CompoundTag();
+		tag.putString("action", action);
+		tag.putInt("v", value);
+		Network.sendToContainer(tag);
+	}
+
 	public void update() {
+		if (mouseLocked)sendMouseMove();
+
 		if (this.terminateTimer >= 0.0F && this.terminateTimer < 0.5F && (this.terminateTimer += 0.05F) > 0.5F) {
 			queueEvent("terminate");
 		}
@@ -182,6 +238,7 @@ public class KeyboardWidget extends AbstractWidget {
 
 	@Override
 	public void renderWidget(GuiGraphics p_93657_, int p_93658_, int p_93659_, float p_93660_) {
+		if (mouseLocked)return;
 		BlockHitResult lookingAt = (BlockHitResult) mc.player.pick(32, 0f, true);
 		BlockState state = mc.level.getBlockState(lookingAt.getBlockPos());
 		MonitorHandler mh = monHandler;
@@ -202,13 +259,15 @@ public class KeyboardWidget extends AbstractWidget {
 
 	@Override
 	public boolean mouseClicked(double p_93641_, double p_93642_, int button) {
-		if (monHandler != null)monHandler.mouseClick(button + 1);
+		if (mouseLocked)sendMouse("mouseClick", button + 1);
+		else if (monHandler != null)monHandler.mouseClick(button + 1);
 		return true;
 	}
 
 	@Override
 	public boolean mouseReleased(double p_93684_, double p_93685_, int button) {
-		if (monHandler != null)monHandler.mouseRelease(button + 1);
+		if (mouseLocked)sendMouse("mouseUp", button + 1);
+		else if (monHandler != null)monHandler.mouseRelease(button + 1);
 		return true;
 	}
 
@@ -220,7 +279,9 @@ public class KeyboardWidget extends AbstractWidget {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double dx, double delta) {
 		if (delta != 0.0D) {
-			if (monHandler != null)
+			if (mouseLocked)
+				sendMouse("mouseScroll", delta < 0.0D ? 1 : -1);
+			else if (monHandler != null)
 				monHandler.mouseScroll(delta < 0.0D ? 1 : -1);
 			return true;
 		} else {
@@ -248,6 +309,13 @@ public class KeyboardWidget extends AbstractWidget {
 			this.monHandler = null;
 		}
 
+		if (this.mouseLocked) {
+			this.mouseLocked = false;
+			CompoundTag tag = new CompoundTag();
+			tag.putString("action", "mouseLock");
+			tag.putBoolean("v", false);
+			Network.sendToContainer(tag);
+		}
 		this.shutdownTimer = this.terminateTimer = this.rebootTimer = -1.0F;
 	}
 
@@ -257,7 +325,8 @@ public class KeyboardWidget extends AbstractWidget {
 	}
 
 	public Component getInfo() {
-		return monHandler != null ? monHandler.infoComponent() : Component.empty();
+		Component lock = Component.translatable(mouseLocked ? "label.legion_peripherals.keyboard.mouse_unlock" : "label.legion_peripherals.keyboard.mouse_lock", Keys.MOUSE_LOCK.getTranslatedKeyMessage());
+		return monHandler != null ? monHandler.infoComponent().copy().append("\n").append(lock) : lock;
 	}
 
 	@Override

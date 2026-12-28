@@ -45,7 +45,12 @@ public class KeyboardBlockEntity extends AbstractPeripheralBlockEntity implement
 	}
 
 	public void queueEvent(String event, Object[] args) {
-		getPeripheral().queueEvent(event, args);
+		getPeripheral().queueEvent(event, args, true);
+	}
+
+	/** Queues an event that has no native counterpart, so it always gets the tm_keyboard_ prefix. */
+	public void queueKeyboardEvent(String event, Object[] args) {
+		getPeripheral().queueEvent(event, args, false);
 	}
 
 	private static class CompSettings {
@@ -85,15 +90,14 @@ public class KeyboardBlockEntity extends AbstractPeripheralBlockEntity implement
 			computers.remove(computer);
 		}
 
-		public void queueEvent(String event, Object[] args) {
-			Object[] a = new Object[args.length + 1];
-			for (int i = 0;i < args.length;i++) {
-				a[i + 1] = args[i];
-			}
+		public void queueEvent(String event, Object[] args, boolean allowNative) {
 			for (Entry<IComputer, CompSettings> c : computers.entrySet()) {
-				if (c.getValue().fireNativeEvents) {
+				if (allowNative && c.getValue().fireNativeEvents) {
 					c.getKey().queueEvent(event, args);
 				} else {
+					// Every computer needs its own array, the event is processed later
+					Object[] a = new Object[args.length + 1];
+					System.arraycopy(args, 0, a, 1, args.length);
 					a[0] = c.getKey().getAttachmentName();
 					c.getKey().queueEvent("tm_keyboard_" + event, a);
 				}

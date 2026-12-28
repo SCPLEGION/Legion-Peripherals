@@ -19,6 +19,8 @@
 	"label.legion_peripherals.wdt.timer": "Elapsed since reset: %s",
 	"label.legion_peripherals.keyboard.ccmon": "Left Click to activate monitor",
 	"label.legion_peripherals.keyboard.monitor": "Full mouse support enabled",
+	"label.legion_peripherals.keyboard.mouse_lock": "Press %s to send mouse movement to the computer",
+	"label.legion_peripherals.keyboard.mouse_unlock": "Mouse locked, press %s to look around",
 	"label.legion_peripherals.keyboard.open": "Keyboard open. Press ESC to close.",
 	"label.legion_peripherals.modem.name": "Peripheral Name:",
 	"label.legion_peripherals.full_modem.list": "Peripherals per side:",
@@ -32,9 +34,13 @@
 	
 	"config.legion_peripherals.maxScreenSize": "Max Screen Size",
 	"config.legion_peripherals.maxVRAMSize": "Maximum VRAM Size in GPU peripherals",
+	"config.legion_peripherals.maxMonitorResolution": "Maximum pixels per monitor block",
+	
+	"key.categories.legion_peripherals": "Legion Peripherals",
+	"key.legion_peripherals.mouse_lock": "Lock mouse (while a keyboard is open)",
 	
 	"tooltip.legion_peripherals.hold_shift_for_info": "Hold SHIFT for more info.",
-	"tooltip.legion_peripherals.monitor": "The GPU block must touch the bottom left monitor block. The arrows point away from this block.",
+	"tooltip.legion_peripherals.monitor": "The GPU block must touch the bottom left monitor block from the side, the arrows point away from this block. It can also be anywhere above or below the screen.",
 	"tooltip.legion_peripherals.gpu": "Drives the monitor blocks and performs image manipulation functions. See the wiki for the list of functions.",
 	"tooltip.legion_peripherals.wdt": "Restarts the attached computer if the running program crashes or times out for some reason. See the wiki for more info.",
 	"tooltip.legion_peripherals.redstone_port": "More redstone sides for your computer",

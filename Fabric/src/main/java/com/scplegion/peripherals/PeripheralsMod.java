@@ -19,6 +19,8 @@ import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents;
 
 public class PeripheralsMod implements ModInitializer {
 	public static final String ID = "legion_peripherals";
+	/** The id of the original mod, worlds and items created with it keep working */
+	public static final String OLD_ID = "toms_peripherals";
 	public static final Logger LOGGER = LogUtils.getLogger();
 
 	@Override

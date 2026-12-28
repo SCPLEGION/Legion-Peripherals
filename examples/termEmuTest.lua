@@ -1,10 +1,9 @@
 -- Emulates the CC terminal on the Bitmap monitors.
 -- Requires the 'term_emu.lua' program from the examples repo
 
--- GPU peripheral id
-local gpuID = "tm_gpu_0"
--- Keyboard peripheral id
-local kbID = "tm_keyboard_0"
+-- Peripheral ids, or nil to use the first one found
+local gpuID = nil
+local kbID = nil
 -- Terminal character size upscaling
 local scale = 1
 
@@ -15,6 +14,9 @@ end
 
 local emu = require "term_emu"
 local font = require "cc_term_font"
+gpuID = gpuID or peripheral.getName(peripheral.find("tm_gpu") or error("No GPU attached", 0))
+local keyboard = peripheral.find("tm_keyboard")
+kbID = kbID or keyboard and peripheral.getName(keyboard)
 local gpu = peripheral.wrap(gpuID)
 gpu.refreshSize()
 gpu.setSize(64)
@@ -22,7 +24,6 @@ gpu.fill(0)
 local function doSync()
     gpu.sync()
 end
-sleep(0.25)-- Wait for refreshSize
 local sx, sy = gpu.getSize()
 local tw = math.floor(sx / 6 / scale)
 local th = math.floor(sy / 9 / scale)

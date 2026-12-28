@@ -33,8 +33,8 @@ public class KeyboardMenu extends AbstractContainerMenu implements IDataReceiver
 	public KeyboardMenu(int id, Inventory inv, KeyboardBlockEntity te) {
 		this(id, inv);
 		this.te = te;
-		te.onKeyboardOpen(randomId);
 		randomId = (int) (Math.random() * Integer.MAX_VALUE);
+		te.onKeyboardOpen(randomId);
 	}
 
 	private void addSlots(Inventory player) {
@@ -94,6 +94,26 @@ public class KeyboardMenu extends AbstractContainerMenu implements IDataReceiver
 
 		case "event":
 			queueEvent(tag.getString("name"));
+			break;
+
+		case "mouseLock":
+			te.queueKeyboardEvent("mouse_lock", new Object[] {tag.getBoolean("v")});
+			break;
+
+		case "mouseMove":
+			te.queueKeyboardEvent("mouse_move", new Object[] {tag.getInt("x"), tag.getInt("y")});
+			break;
+
+		case "mouseClick":
+			te.queueKeyboardEvent("mouse_click", new Object[] {tag.getInt("v")});
+			break;
+
+		case "mouseUp":
+			te.queueKeyboardEvent("mouse_up", new Object[] {tag.getInt("v")});
+			break;
+
+		case "mouseScroll":
+			te.queueKeyboardEvent("mouse_scroll", new Object[] {tag.getInt("v")});
 			break;
 
 		case "clickCC":

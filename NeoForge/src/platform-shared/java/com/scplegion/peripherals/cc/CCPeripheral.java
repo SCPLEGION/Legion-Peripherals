@@ -3,7 +3,6 @@ package com.scplegion.peripherals.cc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
-import com.scplegion.peripherals.api.IComputer;
 import com.scplegion.peripherals.api.ITMPeripheral;
 
 import dan200.computercraft.api.lua.IArguments;
@@ -41,8 +40,8 @@ public class CCPeripheral {
 		public MethodResult callMethod(IComputerAccess computer, ILuaContext context, int method, IArguments arguments)
 				throws LuaException {
 			try {
-				IComputer c = new CCComputer(computer, context);
-				return MethodResult.of(c.mapTo(p.call(c, p.getMethodNames()[method], arguments.getAll())));
+				CCComputer c = new CCComputer(computer, context);
+				return c.toResult(p.call(c, p.getMethodNames()[method], arguments.getAll()), context);
 			} catch (com.scplegion.peripherals.api.LuaException e) {
 				throw CCComputer.toLuaException(e);
 			}

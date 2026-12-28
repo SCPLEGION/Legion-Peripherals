@@ -36,7 +36,12 @@ public class GameObject<T> {
 		}
 
 		public <I extends T> GameObject<I> register(final String name, final Supplier<? extends I> sup) {
+			addAlias(name);
 			return new GameObject<>(handle.register(name, sup));
+		}
+
+		protected void addAlias(String name) {
+			handle.addAlias(ResourceLocation.tryBuild(PeripheralsMod.OLD_ID, name), ResourceLocation.tryBuild(PeripheralsMod.ID, name));
 		}
 
 		public void register(IEventBus bus) {
@@ -56,6 +61,7 @@ public class GameObject<T> {
 
 		@SuppressWarnings("unchecked")
 		public <BE extends BlockEntity, I extends BlockEntityType<BE>> GameObjectBlockEntity<BE> registerBE(String name, BlockEntitySupplier<BE> sup, GameObject<? extends Block>... blocks) {
+			addAlias(name);
 			return new GameObjectBlockEntity<>(handle.register(name, () -> {
 				return BlockEntityType.Builder.<BE>of(sup, Arrays.stream(blocks).map(GameObject::get).toArray(Block[]::new)).build(null);
 			}));

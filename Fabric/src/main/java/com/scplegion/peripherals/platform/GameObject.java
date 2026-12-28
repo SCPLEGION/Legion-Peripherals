@@ -50,6 +50,7 @@ public class GameObject<T> {
 		public void runRegistration() {
 			for (GameObject<? extends T> gameObject : toRegister) {
 				Registry.register(registry, gameObject.getId(), gameObject.make());
+				registry.addAlias(ResourceLocation.tryBuild(PeripheralsMod.OLD_ID, gameObject.getId().getPath()), gameObject.getId());
 			}
 		}
 	}

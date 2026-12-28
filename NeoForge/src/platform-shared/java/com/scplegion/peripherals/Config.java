@@ -10,6 +10,7 @@ public class Config {
 	public static class Server {
 		public IntValue maxScreenSize;
 		public IntValue maxVRAMSize;
+		public IntValue maxMonitorResolution;
 
 		private Server(ModConfigSpec.Builder builder) {
 			maxScreenSize = builder.comment("Max Screen Size").translation("config.legion_peripherals.maxScreenSize").
@@ -17,6 +18,11 @@ public class Config {
 
 			maxVRAMSize = builder.comment("Maximum VRAM Size in GPU peripherals").translation("config.legion_peripherals.maxVRAMSize").
 					defineInRange("maxVRAMSize", 16 * 1024 * 1024, 16384, Integer.MAX_VALUE);
+
+			maxMonitorResolution = builder.comment("Maximum pixels per monitor block, the limit of gpu.setSize",
+					"Every change of a monitor sends all of its pixels to the players nearby, and the amount of data grows with the square of this value").
+					translation("config.legion_peripherals.maxMonitorResolution").
+					defineInRange("maxMonitorResolution", 64, 16, 256);
 		}
 	}
 
@@ -49,12 +55,13 @@ public class Config {
 		SERVER = specPair.getLeft();
 	}
 
-	public static int maxScreenSize, maxVRAMSize;
+	public static int maxScreenSize = 16, maxVRAMSize = 16 * 1024 * 1024, maxMonitorResolution = 64;
 
 	public static void load(ModConfig modConfig) {
 		if (modConfig.getType() == ModConfig.Type.SERVER) {
 			maxScreenSize = SERVER.maxScreenSize.get();
 			maxVRAMSize = SERVER.maxVRAMSize.get();
+			maxMonitorResolution = SERVER.maxMonitorResolution.get();
 		}
 	}
 }

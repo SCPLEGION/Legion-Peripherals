@@ -2,6 +2,7 @@ package com.scplegion.peripherals;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.impl.client.rendering.BlockEntityRendererRegistryImpl;
 import net.minecraft.client.Minecraft;
@@ -11,6 +12,7 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 
 import com.scplegion.peripherals.client.KeyboardScreen;
+import com.scplegion.peripherals.client.Keys;
 import com.scplegion.peripherals.client.MonitorBlockEntityRenderer;
 import com.scplegion.peripherals.network.DataPacket;
 import com.scplegion.peripherals.util.IDataReceiver;
@@ -23,6 +25,7 @@ public class PeripheralsModClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		BlockEntityRendererRegistryImpl.register(Content.monitorBE.get(), MonitorBlockEntityRenderer::new);
 		MenuScreens.register(Content.keyboardMenu.get(), KeyboardScreen::new);
+		KeyBindingHelper.registerKeyBinding(Keys.MOUSE_LOCK);
 		ImageIO.handler = new NativeImageIO();
 
 		ClientPlayNetworking.registerGlobalReceiver(DataPacket.ID, (p, c) -> {

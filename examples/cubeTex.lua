@@ -41,21 +41,23 @@ local uvs = {
     { 0.0, 0.0,    1.0, 1.0,    1.0, 0.0 },
 }
 
-local gpu = peripheral.wrap("tm_gpu_0")
+local gpu = peripheral.find("tm_gpu") or error("No GPU attached", 0)
 gpu.refreshSize()
 gpu.setSize(64)
-local gl = gpu.createWindow3D(1, 1, 768, 320)
+local w, h = gpu.getSize()
+if w == 0 then error("No monitor attached to the GPU", 0) end
+local gl = gpu.createWindow3D(1, 1, w, h)
 gl.glFrustum(90, 0.1, 1000)
 gl.glDirLight(0, 0, -1)
 
-local of = io.open("stone.png", "rb")
-local b = of._handle.read(1)
-local imgBin = {}
-while b do
-  imgBin[#imgBin + 1] = ("<I1"):unpack(b);
-  b = of._handle.read(1)
+local function loadImage(name)
+    local file = assert(fs.open(fs.combine(fs.getDir(shell.getRunningProgram()), name), "rb"))
+    local data = file.readAll()
+    file.close()
+    return gpu.decodeImage(data:byte(1, -1))
 end
-local image = gpu.decodeImage(table.unpack(imgBin))
+
+local image = loadImage("stone.png")
 local texID = gl.glGenTextures()
 gl.glBindTexture(texID)
 gl.glTexImage(image.ref())
@@ -64,24 +66,25 @@ gl.glEnable(3553)
 local rot = 0
 while true do
     gl.clear()
-    gl.glTranslate(0, 1, 3)
+    gl.glTranslate(0, 0, 2.2)
     gl.glRotate(rot, 0, 1, 0)
     gl.glRotate(rot, 0, 0, 1)
+    gl.glTranslate(-0.5, -0.5, -0.5)
     gl.glColor(255, 255, 255)
     rot = rot + 3
     gl.glBegin()
     for k,v in pairs(tris) do
-    	local u = uvs[k]
-    	gl.glVertex(v[1], v[2], v[3])
-    	gl.glTexCoord(u[1], u[2])
-    	gl.glVertex(v[4], v[5], v[6])
-    	gl.glTexCoord(u[3], u[4])
-    	gl.glVertex(v[7], v[8], v[9])
-    	gl.glTexCoord(u[5], u[6])
+        local u = uvs[k]
+        gl.glVertex(v[1], v[2], v[3])
+        gl.glTexCoord(u[1], u[2])
+        gl.glVertex(v[4], v[5], v[6])
+        gl.glTexCoord(u[3], u[4])
+        gl.glVertex(v[7], v[8], v[9])
+        gl.glTexCoord(u[5], u[6])
     end
     gl.glEnd()
     gl.render()
     gl.sync()
     gpu.sync()
-    sleep(0.01)
+    sleep(0.05)
 end

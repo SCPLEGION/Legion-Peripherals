@@ -31,10 +31,11 @@ public class MonitorBlockEntity extends BlockEntity {
 		return getBlockState().getValue(BlockStateProperties.FACING);
 	}
 
-	public BlockPos getOffset(int x, int y, Direction d) {
-		int xCoord = worldPosition.getX();
-		int yCoord = worldPosition.getY();
-		int zCoord = worldPosition.getZ();
+	/** x: to the right, y: up, as seen by someone looking at a screen facing d */
+	public static BlockPos getOffset(BlockPos pos, int x, int y, Direction d) {
+		int xCoord = pos.getX();
+		int yCoord = pos.getY();
+		int zCoord = pos.getZ();
 		switch(d) {
 		case DOWN:
 			return new BlockPos(xCoord + x, yCoord, zCoord + y);

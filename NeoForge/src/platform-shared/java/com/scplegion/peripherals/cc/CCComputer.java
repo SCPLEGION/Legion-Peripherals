@@ -7,6 +7,7 @@ import java.util.Map;
 import com.scplegion.peripherals.api.IComputer;
 import com.scplegion.peripherals.api.ITMLuaObject;
 import com.scplegion.peripherals.api.LuaException;
+import com.scplegion.peripherals.api.MainThreadTask;
 
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.IDynamicLuaObject;
@@ -78,6 +79,19 @@ public class CCComputer implements IComputer {
 			return object;
 		}
 	}
+	public MethodResult toResult(Object[] ret, ILuaContext context) throws dan200.computercraft.api.lua.LuaException {
+		if (ret != null && ret.length == 1 && ret[0] instanceof MainThreadTask t) {
+			return context.executeMainThreadTask(() -> {
+				try {
+					return mapTo(t.task().get());
+				} catch (LuaException e) {
+					throw toLuaException(e);
+				}
+			});
+		}
+		return MethodResult.of(mapTo(ret));
+	}
+
 	public class Obj implements IDynamicLuaObject {
 		private ITMLuaObject obj;
 		public Obj(ITMLuaObject obj) {
@@ -91,7 +105,7 @@ public class CCComputer implements IComputer {
 		@Override
 		public MethodResult callMethod(ILuaContext context, int method, IArguments arguments) throws dan200.computercraft.api.lua.LuaException {
 			try {
-				return MethodResult.of(mapTo(obj.call(CCComputer.this, obj.getMethodNames()[method], mapFrom(arguments.getAll()))));
+				return toResult(obj.call(CCComputer.this, obj.getMethodNames()[method], mapFrom(arguments.getAll())), context);
 			} catch (LuaException e) {
 				throw toLuaException(e);
 			}

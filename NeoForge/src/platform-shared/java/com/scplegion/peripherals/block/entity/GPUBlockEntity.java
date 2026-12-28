@@ -4,15 +4,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Stack;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.TickTask;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.scplegion.peripherals.Config;
@@ -21,6 +21,7 @@ import com.scplegion.peripherals.api.IComputer;
 import com.scplegion.peripherals.api.ITMPeripheral;
 import com.scplegion.peripherals.api.LuaException;
 import com.scplegion.peripherals.api.LuaMethod;
+import com.scplegion.peripherals.api.MainThreadTask;
 import com.scplegion.peripherals.gpu.BaseGPU.GPUContext;
 import com.scplegion.peripherals.gpu.GPUImpl;
 import com.scplegion.peripherals.gpu.VRAM;
@@ -31,25 +32,43 @@ import com.scplegion.peripherals.platform.Platform;
 import com.scplegion.peripherals.util.ParamCheck;
 
 public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
+	private static final int MAX_WALK = 64;
 	private GPUPeripheral peripheral;
 
 	public GPUBlockEntity(BlockPos p_155229_, BlockState p_155230_) {
 		super(Content.gpuBE.get(), p_155229_, p_155230_);
 	}
 
+	/** The size and content of the screen, replaced as a whole because multiple threads use it. */
+	private record Frame(int columns, int rows, int size, int[][] pixels) {
+		private Frame(int columns, int rows, int size) {
+			this(columns, rows, size, new int[columns * size][rows * size]);
+		}
+
+		private static long bytes(int columns, int rows, int size) {
+			return columns * (long) size * rows * size * 4;
+		}
+	}
+
+	/** The lowest monitor of a column. */
+	private record Column(BlockPos pos, Direction facing) {}
+
 	private class GPUPeripheral implements ITMPeripheral, GPUContext, VRAMObject {
+		private static final int TOO_BIG = 1, NO_VRAM = 2;
+		/** These can fix the errors above, so they have to work */
+		private static final Set<String> ALWAYS_ALLOWED = Set.of("refreshSize", "setSize", "setWrapCorners", "clearVRAM", "getMaxMemory", "getUsedMemory", "listMethods");
+
 		private List<List<MonitorBlockEntity>> monitors;
-		private List<IComputer> computers = new ArrayList<>();
+		private final List<IComputer> computers = new CopyOnWriteArrayList<>();
 		private int syncState = 0;
 
-		private int maxX = 0;
-		private int maxY = 0;
-		private int size = 16;
-		private int[][] screen = new int[16][16];
-		private int error = 0;
+		private volatile Frame frame = new Frame(0, 0, 16);
+		private volatile List<Object> walls = Collections.emptyList();
+		private volatile boolean wrapCorners;
+		private volatile int error = 0;
 
 		private GPUImpl impl = new GPUExt(this);
-		private VRAM vram = new VRAM(16 * 1024 * 1024);
+		private VRAM vram = new VRAM(() -> Config.maxVRAMSize);
 
 		public GPUPeripheral() {
 			vram.alloc(this);
@@ -67,10 +86,9 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 
 		@Override
 		public Object[] call(IComputer computer, String method, Object[] args) throws LuaException {
-			switch (error) {
-			case 1 -> throw new LuaException("Attached screen too big");
-			case 2 -> throw new LuaException("Not enough VRAM for screen buffer");
-			default -> {}
+			if (error != 0 && !ALWAYS_ALLOWED.contains(method)) {
+				throw new LuaException(error == TOO_BIG ? "Attached screen too big, call refreshSize after making it smaller"
+						: "Not enough VRAM for screen buffer, call refreshSize after lowering the resolution using setSize");
 			}
 			try {
 				return impl.callInt(computer, method, args);
@@ -91,7 +109,23 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 
 		@Override
 		public void set(int x, int y, int c) {
-			screen[x][y] = Integer.reverseBytes(c) >> 8 | 0xFF000000;
+			int[][] px = frame.pixels;
+			if (x < 0 || x >= px.length || y < 0 || y >= px[x].length)throw new LuaException("Out of boundary");
+			px[x][y] = Integer.reverseBytes(c) >> 8 | 0xFF000000;
+		}
+
+		@Override
+		public int get(int x, int y) {
+			int[][] px = frame.pixels;
+			if (x < 0 || x >= px.length || y < 0 || y >= px[x].length)return 0;
+			return Integer.reverseBytes(px[x][y]) >>> 8 | 0xFF000000;
+		}
+
+		/** @return false if there is not enough VRAM */
+		private synchronized boolean resize(int columns, int rows, int size) {
+			if (!vram.realloc(this, Frame.bytes(columns, rows, size)))return false;
+			frame = new Frame(columns, rows, size);
+			return true;
 		}
 
 		@Override
@@ -112,12 +146,14 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 
 		private void sync0() {
 			int index1 = 0;
-			for (List<MonitorBlockEntity> cMonList : getMonitors(false)) {
+			List<List<MonitorBlockEntity>> monitors = getMonitors(false);
+			Frame f = frame;
+			for (List<MonitorBlockEntity> cMonList : monitors) {
 				int index2 = cMonList.size() - 1;
 				for (MonitorBlockEntity mon : cMonList) {
 					var s = mon.screen;
-					mon.screen = separateIntArray(screen, index1, index2, size);
-					mon.width = size;
+					mon.screen = separateIntArray(f.pixels, index1, index2, f.size);
+					mon.width = f.size;
 					if (!Arrays.equals(s, mon.screen))
 						mon.sync();
 					index2--;
@@ -138,104 +174,104 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 			}
 		}
 
-		public MonitorBlockEntity findMonitor() {
+		private Column findMonitor() {
+			Column first = null;
 			for (Direction f : Direction.values()) {
 				if (f.getAxis() == Axis.Y)continue;
-				BlockPos p = worldPosition.relative(f);
-				if (level.getBlockEntity(p) instanceof MonitorBlockEntity m) {
-					return m;
-				}
+				Column c = getColumn(worldPosition.relative(f));
+				if (c == null)continue;
+				// In the corner of a room the GPU touches the end of one wall and the start of the next one
+				if (!wrapCorners || walk(c, -1, 0).equals(c))return c;
+				if (first == null)first = c;
+			}
+			if (first != null)return first;
+			// Above or below the screen, there is no reason to require the bottom left monitor here
+			for (Direction f : List.of(Direction.UP, Direction.DOWN)) {
+				Column c = getColumn(worldPosition.relative(f));
+				if (c != null)return walk(walk(c, 0, -1), -1, 0);
 			}
 			return null;
 		}
 
-		public List<List<MonitorBlockEntity>> connectMonitors(MonitorBlockEntity base) {
+		private Column getColumn(BlockPos pos) {
+			return level.getBlockEntity(pos) instanceof MonitorBlockEntity m ? new Column(pos, m.getDirection()) : null;
+		}
+
+		private MonitorBlockEntity getMonitor(BlockPos pos, Direction facing) {
+			return level.getBlockEntity(pos) instanceof MonitorBlockEntity m && m.getDirection() == facing ? m : null;
+		}
+
+		/** Goes to the last monitor in a direction. */
+		private Column walk(Column c, int x, int y) {
+			for (int i = 0;i < MAX_WALK;i++) {
+				BlockPos next = MonitorBlockEntity.getOffset(c.pos, x, y, c.facing);
+				if (getMonitor(next, c.facing) == null)break;
+				c = new Column(next, c.facing);
+			}
+			return c;
+		}
+
+		/** The monitor to the right, or the one around the corner if that is enabled. */
+		private Column next(Column c) {
+			BlockPos right = MonitorBlockEntity.getOffset(c.pos, 1, 0, c.facing);
+			if (getMonitor(right, c.facing) != null)return new Column(right, c.facing);
+			if (!wrapCorners || c.facing.getAxis() == Axis.Y)return null;
+			Direction toRight = c.facing.getCounterClockWise();
+			// The corner of a room
+			BlockPos inner = right.relative(c.facing);
+			if (getMonitor(inner, toRight.getOpposite()) != null)return new Column(inner, toRight.getOpposite());
+			// The corner of a pillar, with the other side starting right behind this monitor or one block further out
+			for (BlockPos outer : List.of(c.pos.relative(c.facing.getOpposite()), right.relative(c.facing.getOpposite()))) {
+				if (getMonitor(outer, toRight) != null)return new Column(outer, toRight);
+			}
+			return null;
+		}
+
+		private int getHeight(Column c) {
+			int h = 0;
+			while (h <= Config.maxScreenSize && getMonitor(MonitorBlockEntity.getOffset(c.pos, 0, h, c.facing), c.facing) != null)h++;
+			return h;
+		}
+
+		private List<List<MonitorBlockEntity>> connectMonitors() {
 			error = 0;
-			if (base != null) {
-				List<MonitorBlockEntity> listX = this.getMonitorsRight(base);
-				List<List<MonitorBlockEntity>> mons = new ArrayList<>();
-				List<MonitorBlockEntity> listBY = this.getMonitorsUp(base);
-				int maxSizeY = listBY.size() + 1;
-				int maxSizeX = listX.size() + 1;
-				for (MonitorBlockEntity mon : listX) {
-					List<MonitorBlockEntity> cMons = this.getMonitorsUp(mon);
-					maxSizeY = Math.min(maxSizeY, cMons.size());
-				}
-				for (MonitorBlockEntity mon : listBY) {
-					List<MonitorBlockEntity> cMons = this.getMonitorsRight(mon);
-					maxSizeX = Math.min(maxSizeX, cMons.size());
-				}
-				if (maxSizeX > Config.maxScreenSize || maxSizeY > Config.maxScreenSize) {
-					error = 1;
-					return Collections.emptyList();
-				}
-				for (int x = 0;x < maxSizeX;x++) {
-					List<MonitorBlockEntity> cM = new ArrayList<>();
-					for (int y = 0;y < maxSizeY;y++) {
-						cM.add(((MonitorBlockEntity) level.getBlockEntity(base.getOffset(x, y, base.getDirection()))).connect(worldPosition));
-					}
-					mons.add(cM);
-				}
-				int oldX = this.maxX;
-				int oldY = this.maxY;
-				this.maxX = maxSizeX;
-				this.maxY = maxSizeY;
-				if (oldX != this.maxX || oldY != this.maxY) {
-					int newSize = this.maxX * this.size * this.maxY * this.size * 4;
-					if(vram.realloc(this, newSize))
-						this.screen = new int[this.maxX * this.size][this.maxY * this.size];
-					else {
-						error = 2;
-						return Collections.emptyList();
-					}
-				}
-				return mons;
+			List<Column> columns = new ArrayList<>();
+			// A closed room ends where it started
+			for (Column c = findMonitor();c != null && !columns.contains(c) && columns.size() <= Config.maxScreenSize;c = next(c)) {
+				columns.add(c);
 			}
-			return Collections.emptyList();
-		}
-
-		public List<MonitorBlockEntity> getMonitorsUp(MonitorBlockEntity master) {
-			List<MonitorBlockEntity> connectedMonitors = new ArrayList<>();
-			if (master != null) {
-				Stack<MonitorBlockEntity> traversingMonitors = new Stack<>();
-				traversingMonitors.add(master);
-				Direction direction = master.getDirection();
-				int i = 1;
-				while (!traversingMonitors.isEmpty()) {
-					MonitorBlockEntity storage = traversingMonitors.pop();
-					connectedMonitors.add(storage);
-					BlockEntity te = level.getBlockEntity(master.getOffset(0, i, direction));
-					if (te instanceof MonitorBlockEntity m && !connectedMonitors.contains(m) && m.getDirection() == direction) {
-						traversingMonitors.add(m);
-					} else {
-						break;
-					}
-					i++;
-				}
+			int maxX = columns.size();
+			int maxY = columns.stream().mapToInt(this::getHeight).min().orElse(0);
+			for (int y = 1, h = maxX == 0 ? 0 : getHeight(columns.get(0));y < h;y++) {
+				int x = 0;
+				while (x < maxX && getMonitor(MonitorBlockEntity.getOffset(columns.get(x).pos, 0, y, columns.get(x).facing), columns.get(x).facing) != null)x++;
+				maxX = x;
 			}
-			return connectedMonitors;
-		}
-
-		public List<MonitorBlockEntity> getMonitorsRight(MonitorBlockEntity master) {
-			List<MonitorBlockEntity> connectedMonitors = new ArrayList<>();
-			if (master != null) {
-				Stack<MonitorBlockEntity> traversingMonitors = new Stack<>();
-				traversingMonitors.add(master);
-				Direction direction = master.getDirection();
-				int i = 1;
-				while (!traversingMonitors.isEmpty()) {
-					MonitorBlockEntity storage = traversingMonitors.pop();
-					connectedMonitors.add(storage);
-					BlockEntity te = level.getBlockEntity(master.getOffset(i, 0, direction));
-					if (te instanceof MonitorBlockEntity m && !connectedMonitors.contains(m) && m.getDirection() == direction) {
-						traversingMonitors.add(m);
-					} else {
-						break;
-					}
-					i++;
-				}
+			if (maxX > Config.maxScreenSize || maxY > Config.maxScreenSize)error = TOO_BIG;
+			else if (frame.columns != maxX || frame.rows != maxY) {
+				if (!resize(maxX, maxY, frame.size))error = NO_VRAM;
 			}
-			return connectedMonitors;
+			if (error != 0) {
+				resize(0, 0, frame.size);
+				walls = Collections.emptyList();
+				return Collections.emptyList();
+			}
+			List<List<MonitorBlockEntity>> mons = new ArrayList<>();
+			for (Column c : columns.subList(0, maxX)) {
+				List<MonitorBlockEntity> cM = new ArrayList<>();
+				for (int y = 0;y < maxY;y++) {
+					cM.add(getMonitor(MonitorBlockEntity.getOffset(c.pos, 0, y, c.facing), c.facing).connect(worldPosition));
+				}
+				mons.add(cM);
+			}
+			List<Object> walls = new ArrayList<>();
+			for (int start = 0, x = 1;x <= maxX;x++) {
+				if (x < maxX && columns.get(x).facing == columns.get(start).facing)continue;
+				walls.add(Map.of("column", start + 1, "columns", x - start, "facing", columns.get(start).facing.getSerializedName()));
+				start = x;
+			}
+			this.walls = walls;
+			return mons;
 		}
 
 		public static int[] separateIntArray(int[][] in, int index1, int index2, int size) {
@@ -260,12 +296,14 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 
 		private void monitorPos(MonitorBlockEntity pos, int x, int y, Consumer<Vec2i> v) {
 			int index1 = 0;
-			for (List<MonitorBlockEntity> cMonList : getMonitors(false)) {
+			List<List<MonitorBlockEntity>> monitors = getMonitors(false);
+			int size = frame.size;
+			for (List<MonitorBlockEntity> cMonList : monitors) {
 				int index2 = cMonList.size() - 1;
 				for (MonitorBlockEntity mon : cMonList) {
 					if (mon != null && mon == pos) {
-						int xP = x + (this.size * index1);
-						int yP = y + (this.size * index2);
+						int xP = x + (size * index1);
+						int yP = y + (size * index2);
 						v.accept(new Vec2i(xP + 1, yP + 1));
 						return;
 					}
@@ -284,11 +322,10 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 		}
 
 		public void queueEvent(String event, Object[] args) {
-			Object[] a = new Object[args.length + 1];
-			for (int i = 0;i < args.length;i++) {
-				a[i + 1] = args[i];
-			}
 			for (IComputer c : computers) {
+				// Every computer needs its own array, the event is processed later
+				Object[] a = new Object[args.length + 1];
+				System.arraycopy(args, 0, a, 1, args.length);
 				a[0] = c.getAttachmentName();
 				c.queueEvent(event, a);
 			}
@@ -296,19 +333,19 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 
 		private List<List<MonitorBlockEntity>> getMonitors(boolean forceRefresh) {
 			if (monitors == null || forceRefresh) {
-				monitors = connectMonitors(findMonitor());
+				monitors = connectMonitors();
 			}
 			return monitors;
 		}
 
 		@Override
 		public int getWidth() {
-			return maxX * size;
+			return frame.pixels.length;
 		}
 
 		@Override
 		public int getHeight() {
-			return maxY * size;
+			return frame.rows * frame.size;
 		}
 
 		@Override
@@ -318,13 +355,13 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 
 		@Override
 		public long getSize() {
-			return this.maxX * this.size * this.maxY * this.size * 4;
+			Frame f = frame;
+			return Frame.bytes(f.columns, f.rows, f.size);
 		}
 	}
 
 	public static class GPUExt extends GPUImpl {
 		private GPUPeripheral gpu;
-		private AtomicBoolean refreshSizeRunning = new AtomicBoolean(false);
 
 		public GPUExt(GPUPeripheral ctx) {
 			super(ctx);
@@ -336,33 +373,39 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 			int s = ParamCheck.getInt(a, 0);
 			if (s < 16)
 				throw new LuaException("Bad Argument #1, (too small number (" + s + ") minimum value is 16 )");
-			if (s > 64)
-				throw new LuaException("Bad Argument #1, (too big number (" + s + ") maximum value is " + 64 + " )");
+			if (s > Config.maxMonitorResolution)
+				throw new LuaException("Bad Argument #1, (too big number (" + s + ") maximum value is " + Config.maxMonitorResolution + " )");
 
-			int size = s * gpu.maxX * s * gpu.maxY * 4;
-			gpu.vram.reallocEx(gpu, size);
-
-			gpu.screen = new int[s * gpu.maxX][s * gpu.maxY];
-			gpu.size = s;
+			Frame f = gpu.frame;
+			if (!gpu.resize(f.columns, f.rows, s))throw new LuaException("Realloc failed: Out of VRAM");
 		}
 
+		/** Scans the world for the connected monitors, this has to happen on the server thread. */
 		@LuaMethod
-		public void refreshSize() {
-			if (refreshSizeRunning.compareAndSet(false, true)) {
-				Platform.getServer().execute(() -> {
-					try {
-						gpu.getMonitors(true);
-					} finally {
-						refreshSizeRunning.set(false);
-					}
-				});
-			}
+		public Object refreshSize() {
+			return new MainThreadTask(() -> {
+				gpu.getMonitors(true);
+				return new Object[0];
+			});
+		}
+
+		/** Lets the screen continue around the corners of the wall, takes effect on the next refreshSize. */
+		@LuaMethod
+		public void setWrapCorners(Object[] a) throws LuaException {
+			gpu.wrapCorners = ParamCheck.getBoolean(a, 0);
+		}
+
+		/** Lists the flat parts of the screen from left to right. */
+		@LuaMethod
+		public Object[] getWalls() {
+			return new Object[] {gpu.walls};
 		}
 
 		@Override
 		@LuaMethod
 		public Object[] getSize() {
-			return new Object[]{this.ctx.getWidth(), this.ctx.getHeight(), gpu.maxX, gpu.maxY, gpu.size};
+			Frame f = gpu.frame;
+			return new Object[]{f.columns * f.size, f.rows * f.size, f.columns, f.rows, f.size};
 		}
 	}
 

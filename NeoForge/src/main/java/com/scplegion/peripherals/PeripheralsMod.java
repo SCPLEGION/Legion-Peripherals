@@ -29,6 +29,8 @@ import dan200.computercraft.api.peripheral.PeripheralCapability;
 @Mod(PeripheralsMod.ID)
 public class PeripheralsMod {
 	public static final String ID = "legion_peripherals";
+	/** The id of the original mod, worlds and items created with it keep working */
+	public static final String OLD_ID = "toms_peripherals";
 	public static final Logger LOGGER = LogUtils.getLogger();
 
 	public PeripheralsMod(ModContainer mc, IEventBus bus) {
