@@ -547,13 +547,14 @@ public class PeripheralTests {
 
 	@Test
 	public static void clientsGetThePicture(GameTestHelper h) {
-		Computers c = run(h, FIND + "gpu.refreshSize() gpu.fill(0x123456) gpu.sync()");
+		Computers c = run(h, FIND + "gpu.refreshSize() gpu.fill(0x123456) gpu.filledRectangle(18, 18, 1, 1, 0xFF0000) gpu.sync()");
 		BlockPos pos = new BlockPos(5, 2, 4), pos2 = new BlockPos(5, 6, 4);
 		h.succeedWhen(() -> {
 			c.assertDone();
-			assertPixel(h, pos, 7, 7, 0x123456);
+			assertPixel(h, pos, 1, 1, 0xFF0000);
 			copy(h, pos, pos2, h.getBlockEntity(pos, MonitorBlockEntity.class).getUpdateTag(h.getLevel().registryAccess()));
-			assertPixel(h, pos2, 7, 7, 0x123456);
+			assertPixel(h, pos2, 1, 1, 0xFF0000);
+			assertPixel(h, pos2, 2, 1, 0x123456);
 		});
 	}
 
