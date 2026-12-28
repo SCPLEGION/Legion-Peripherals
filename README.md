@@ -7,6 +7,8 @@ A fork of [Tom's Peripherals](https://github.com/tom5454/Toms-Peripherals) by [t
 | Minecraft | Loader | CC: Tweaked | Also needed |
 |---|---|---|---|
 | 1.21.1 | NeoForge 21.1 | 1.115.1 or newer | |
+| 26.4.1 | NeoForge 26.4.1.7-beta or newer | 1.123.0 or newer | |
+| 26.4.1 | Fabric | 1.123.0 or newer | Fabric API 0.170.0 or newer, [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) 26.4.4 or newer |
 | 1.21.1 | Fabric | 1.115.1 or newer | Fabric API 0.116.0 or newer, [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) |
 
 ## Coming from Tom's Peripherals
@@ -70,7 +72,7 @@ Restarts the computer if its internal timer reaches the end.
 [examples](examples) has programs for all of this, they fit themselves to the size of the screen.
 
 ## Building
-Java 21 is needed.
+The branch `main` is the version for Minecraft 1.21.1 and needs Java 21, the branch `26.4` is for 26.4.1 and needs Java 25.
 
 ```
 cd NeoForge   # or Fabric

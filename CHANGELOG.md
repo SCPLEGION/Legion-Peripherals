@@ -20,6 +20,7 @@ First release of the fork, based on Tom's Peripherals 1.3.1.
 - The Fabric version can be started from the source code again
 
 ### Added
+- Minecraft 26.4.1, worlds from 1.21.1 can be upgraded (#41)
 - `circle`, `filledCircle` and `arc` (#38)
 - Screens that continue around corners: `setWrapCorners`, `getWalls` (#37)
 - Mouse lock for keyboards (#36)
