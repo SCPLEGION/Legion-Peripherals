@@ -110,11 +110,11 @@ sourceSets {
 	main {
 		java {
 			srcDir "src/platform-shared/java"
-			srcDir "../../TomsPeripherals/src/shared/java"
+			srcDir "../Core/src/shared/java"
 		}
 		resources {
 			srcDir "src/platform-shared/resources"
-			srcDir "../../TomsPeripherals/src/shared/resources"
+			srcDir "../Core/src/shared/resources"
 		}
 	}
 }
