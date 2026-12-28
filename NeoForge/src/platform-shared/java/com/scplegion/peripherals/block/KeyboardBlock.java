@@ -36,6 +36,7 @@ public class KeyboardBlock extends Block implements EntityBlock {
 
 	public KeyboardBlock() {
 		super(Block.Properties.of().mapColor(DyeColor.WHITE).strength(5).noOcclusion());
+		registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false));
 	}
 
 	@Override

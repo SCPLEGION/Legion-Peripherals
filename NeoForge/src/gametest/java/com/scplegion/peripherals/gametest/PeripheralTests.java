@@ -483,6 +483,16 @@ public class PeripheralTests {
 		example(h, "camera");
 	}
 
+	/** Blocks placed by commands and structures used to be full of water. */
+	@GameTest(template = "empty")
+	public static void blocksAreDryByDefault(GameTestHelper h) {
+		for (Block b : BuiltInRegistries.BLOCK) {
+			if (BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("legion_peripherals") && !b.defaultBlockState().getFluidState().isEmpty())
+				throw new GameTestAssertException(b + " is waterlogged");
+		}
+		h.succeed();
+	}
+
 	private static void example(GameTestHelper h, String name) {
 		Computers c = run(h, Computers.example(name));
 		h.succeedWhen(() -> {
