@@ -9,4 +9,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = "TomsPeripheralsFabric-1.21"
+rootProject.name = "LegionPeripheralsFabric-1.21"

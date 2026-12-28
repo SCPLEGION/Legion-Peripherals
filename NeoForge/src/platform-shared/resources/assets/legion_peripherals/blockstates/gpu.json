@@ -1,0 +1,5 @@
+{
+    "variants": {
+        "": { "model": "legion_peripherals:block/gpu"}
+    }
+}

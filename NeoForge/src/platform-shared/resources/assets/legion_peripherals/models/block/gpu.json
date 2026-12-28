@@ -1,0 +1,12 @@
+{
+    "parent": "block/cube",
+    "textures": {
+        "up": "legion_peripherals:block/gpu_top",
+        "down": "legion_peripherals:block/gpu_bottom",
+        "north": "legion_peripherals:block/gpu_front",
+        "east": "legion_peripherals:block/gpu_front",
+        "south": "legion_peripherals:block/gpu_front",
+        "west": "legion_peripherals:block/gpu_front",
+        "particle": "legion_peripherals:block/gpu_bottom"
+    }
+}

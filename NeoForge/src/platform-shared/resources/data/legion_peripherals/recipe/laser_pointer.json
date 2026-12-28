@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+  	"ab ",
+    " r ",
+    "  c"
+  ],
+  "key": {
+  	"b": {
+      "tag": "minecraft:buttons"
+    },
+    "r": {
+      "tag": "c:dusts/redstone"
+    },
+    "c": {
+      "tag": "c:ingots/copper"
+    },
+	"a": {
+      "tag": "c:gems/amethyst"
+    }
+  },
+  "result": {
+    "id": "legion_peripherals:laser_pointer"
+  }
+}

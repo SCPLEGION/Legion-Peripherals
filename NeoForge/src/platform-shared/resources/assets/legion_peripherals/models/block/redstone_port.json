@@ -1,0 +1,6 @@
+{
+    "parent": "block/cube_all",
+    "textures": {
+        "all": "legion_peripherals:block/redstone_port"
+    }
+}

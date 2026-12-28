@@ -1,17 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "toms_peripherals",
+  "id": "legion_peripherals",
   "version": "${version}",
 
-  "name": "Tom's Peripherals",
-  "description": "",
+  "name": "Legion Peripherals",
+  "description": "High resolution monitors, a 2D/3D GPU, keyboards and more for CC: Tweaked. Fork of Tom's Peripherals.",
   "authors": [
-    "tom5454"
+    "tom5454",
+    "SCPLEGION"
   ],
   "contact": {
-    "homepage": "https://www.curseforge.com/minecraft/mc-mods/toms-peripherals",
-    "sources": "https://github.com/tom5454/Toms-Peripherals/tree/main/Fabric",
-	"issues": "https://github.com/tom5454/Toms-Peripherals/issues"
+    "homepage": "https://github.com/SCPLEGION/Legion-Peripherals",
+    "sources": "https://github.com/SCPLEGION/Legion-Peripherals",
+	"issues": "https://github.com/SCPLEGION/Legion-Peripherals/issues"
   },
 
   "license": "MIT",
@@ -20,22 +21,25 @@
   "environment": "*",
   "entrypoints": {
   	"client": [
-      "com.tom.peripherals.PeripheralsModClient"
+      "com.scplegion.peripherals.PeripheralsModClient"
     ],
     "main": [
-      "com.tom.peripherals.PeripheralsMod"
+      "com.scplegion.peripherals.PeripheralsMod"
     ],
     "jade": [
-		"com.tom.peripherals.jade.JadePlugin"
+		"com.scplegion.peripherals.jade.JadePlugin"
 	]
   },
   "mixins": [
   ],
-  "accessWidener" : "toms_peripherals.accesswidener",
+  "accessWidener" : "legion_peripherals.accesswidener",
   "depends": {
     "fabricloader": ">=0.7.4",
     "fabric": "*",
     "minecraft": ">=1.21",
     "computercraft": "*"
+  },
+  "breaks": {
+    "toms_peripherals": "*"
   }
 }

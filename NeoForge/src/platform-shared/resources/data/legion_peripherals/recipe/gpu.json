@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+  	"IbI",
+    "rcr",
+    "ICI"
+  ],
+  "key": {
+  	"I": {
+      "tag": "c:ingots/iron"
+    },
+    "b": {
+      "item": "minecraft:iron_bars"
+    },
+    "c": {
+      "item": "legion_peripherals:gpu_chip"
+    },
+    "C": {
+      "tag": "c:ingots/copper"
+    },
+    "r": {
+      "tag": "c:dusts/redstone"
+    }
+  },
+  "result": {
+    "id": "legion_peripherals:gpu"
+  }
+}

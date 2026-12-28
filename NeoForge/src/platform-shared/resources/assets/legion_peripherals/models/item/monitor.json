@@ -1,0 +1,7 @@
+{
+    "parent": "block/cube_all",
+    "textures": {
+		"north": "legion_peripherals:block/monitor_front",
+        "all": "legion_peripherals:block/monitor_side"
+    }
+}

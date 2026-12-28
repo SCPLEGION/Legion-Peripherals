@@ -79,7 +79,7 @@ dependencies {
 }
 
 loom {
-	accessWidenerPath = file("src/main/resources/toms_peripherals.accesswidener")
+	accessWidenerPath = file("src/main/resources/legion_peripherals.accesswidener")
 }
 
 sourceSets {

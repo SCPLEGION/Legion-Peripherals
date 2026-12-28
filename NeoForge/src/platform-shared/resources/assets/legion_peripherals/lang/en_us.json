@@ -1,0 +1,51 @@
+{
+	"block.legion_peripherals.gpu": "GPU",
+	"block.legion_peripherals.monitor": "Monitor",
+	"block.legion_peripherals.wdt": "Watch Dog Timer",
+	"block.legion_peripherals.redstone_port": "Redstone Port",
+	"block.legion_peripherals.keyboard": "Keyboard",
+	"block.legion_peripherals.keyboard_dongle": "Portable Keyboard Dongle",
+	
+	"item.legion_peripherals.gpu_chip": "GPU Chip",
+	"item.legion_peripherals.gpu_chip_raw": "Raw GPU Chip",
+	"item.legion_peripherals.laser_pointer": "Laser Pointer",
+	"item.legion_peripherals.portable_keyboard": "Portable Keyboard",
+	
+	"itemGroup.legion_peripherals.tab": "Legion Peripherals",
+	
+	"label.legion_peripherals.wdt.enabled": "Enabled",
+	"label.legion_peripherals.wdt.disabled": "Disabled",
+	"label.legion_peripherals.wdt.timeLimit": "Timeout: %s",
+	"label.legion_peripherals.wdt.timer": "Elapsed since reset: %s",
+	"label.legion_peripherals.keyboard.ccmon": "Left Click to activate monitor",
+	"label.legion_peripherals.keyboard.monitor": "Full mouse support enabled",
+	"label.legion_peripherals.keyboard.open": "Keyboard open. Press ESC to close.",
+	"label.legion_peripherals.modem.name": "Peripheral Name:",
+	"label.legion_peripherals.full_modem.list": "Peripherals per side:",
+	"label.legion_peripherals.full_modem.none": "No peripherals connected",
+	"label.legion_peripherals.side.down": "Down",
+	"label.legion_peripherals.side.up": "Up",
+	"label.legion_peripherals.side.north": "North",
+	"label.legion_peripherals.side.south": "South",
+	"label.legion_peripherals.side.east": "East",
+	"label.legion_peripherals.side.west": "West",
+	
+	"config.legion_peripherals.maxScreenSize": "Max Screen Size",
+	"config.legion_peripherals.maxVRAMSize": "Maximum VRAM Size in GPU peripherals",
+	
+	"tooltip.legion_peripherals.hold_shift_for_info": "Hold SHIFT for more info.",
+	"tooltip.legion_peripherals.monitor": "The GPU block must touch the bottom left monitor block. The arrows point away from this block.",
+	"tooltip.legion_peripherals.gpu": "Drives the monitor blocks and performs image manipulation functions. See the wiki for the list of functions.",
+	"tooltip.legion_peripherals.wdt": "Restarts the attached computer if the running program crashes or times out for some reason. See the wiki for more info.",
+	"tooltip.legion_peripherals.redstone_port": "More redstone sides for your computer",
+	"tooltip.legion_peripherals.portable_keyboard.bound": "Bound to (%s, %s, %s)",
+	"tooltip.legion_peripherals.portable_keyboard.info": "Sneak + Right Click to bind to a Portable Keyboard Dongle",
+	
+	"chat.legion_peripherals.portable_keyboard.bound_success": "Bound Portable Keyboard",
+	"chat.legion_peripherals.dongle_out_of_range": "Dongle out of range",
+	"chat.legion_peripherals.dongle_not_found": "Dongle not found",
+	
+	"config.jade.plugin_legion_peripherals.wdt_info": "[Legion Peripherals] Watch Dog Timer Info",
+	"config.jade.plugin_legion_peripherals.modem_info": "[Legion Peripherals] Cable Modem Info",
+	"config.jade.plugin_legion_peripherals.full_modem_info": "[Legion Peripherals] Full Block Modem Info"
+}

@@ -1,0 +1,6 @@
+{
+	"parent": "item/generated",
+	"textures": {
+		"layer0": "legion_peripherals:item/gpu_chip"
+	}
+}

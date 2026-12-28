@@ -1,0 +1,10 @@
+{
+    "variants": {
+        "facing=north": { "model": "legion_peripherals:block/monitor"},
+        "facing=south": { "model": "legion_peripherals:block/monitor", "y": 180 },
+         "facing=west": { "model": "legion_peripherals:block/monitor", "y": 270 },
+         "facing=east": { "model": "legion_peripherals:block/monitor", "y": 90 },
+           "facing=up": { "model": "legion_peripherals:block/monitor", "x": 270, "y": 180 },
+         "facing=down": { "model": "legion_peripherals:block/monitor", "x": 90, "y": 180 }
+    }
+}

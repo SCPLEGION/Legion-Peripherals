@@ -15,27 +15,27 @@ license="MIT License"
 # A list of mods - how many allowed here is determined by the individual mod loader
 [[mods]] #mandatory
 # The modid of the mod
-modId="toms_peripherals" #mandatory
+modId="legion_peripherals" #mandatory
 # The version number of the mod - there's a few well known ${} variables useable here or just hardcode it
 version="${file.jarVersion}" #mandatory
  # A display name for the mod
-displayName="Tom's Peripherals" #mandatory
+displayName="Legion Peripherals" #mandatory
 # A URL to query for updates for this mod. See the JSON update specification <here>
-updateJSONURL="https://raw.githubusercontent.com/tom5454/Toms-Peripherals/main/version-check.json" #optional
+updateJSONURL="https://raw.githubusercontent.com/SCPLEGION/Legion-Peripherals/main/version-check.json" #optional
 # A URL for the "homepage" for this mod, displayed in the mod UI
-displayURL="https://www.curseforge.com/minecraft/mc-mods/toms-peripherals" #optional
+displayURL="https://github.com/SCPLEGION/Legion-Peripherals" #optional
 # A file name (in the root of the mod JAR) containing a logo for display
 logoFile="icon.png" #optional
 # A text field displayed in the mod UI
-credits="tom5454" #optional
+credits="tom5454, original author of Tom's Peripherals" #optional
 # A text field displayed in the mod UI
-authors="tom5454" #optional
+authors="tom5454, SCPLEGION" #optional
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-
+High resolution monitors, a 2D/3D GPU, keyboards and more for CC: Tweaked. Fork of Tom's Peripherals.
 '''
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
-[[dependencies.toms_peripherals]] #optional
+[[dependencies.legion_peripherals]] #optional
     # the modid of the dependency
     modId="neoforge" #mandatory
     # Does this dependency have to exist - if not, ordering below must be specified
@@ -47,15 +47,22 @@ description='''
     # Side this dependency is applied on - BOTH, CLIENT or SERVER
     side="BOTH"
 # Here's another dependency
-[[dependencies.toms_peripherals]]
+[[dependencies.legion_peripherals]]
     modId="minecraft"
     type="required"
     versionRange="[1.21,)"
     ordering="NONE"
     side="BOTH"
-[[dependencies.toms_peripherals]]
+[[dependencies.legion_peripherals]]
     modId="computercraft"
     type="required"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+# This fork registers aliases for the original ids, so both can not be loaded together
+[[dependencies.legion_peripherals]]
+    modId="toms_peripherals"
+    type="incompatible"
     versionRange="*"
     ordering="NONE"
     side="BOTH"
