@@ -15,6 +15,7 @@ public class TestTicks {
 
 	@SubscribeEvent
 	public static void registerTests(RegisterGameTestsEvent event) {
+		if(!Boolean.getBoolean("legion_peripherals.gametest"))return; // Clients can't join when the test environments are registered
 		TestList.create(event::registerEnvironment).forEach(t -> event.registerTest(t.id(), t.test()));
 	}
 }

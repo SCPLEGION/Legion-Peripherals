@@ -25,7 +25,7 @@ updateJSONURL="https://raw.githubusercontent.com/SCPLEGION/Legion-Peripherals/ma
 # A URL for the "homepage" for this mod, displayed in the mod UI
 displayURL="https://github.com/SCPLEGION/Legion-Peripherals" #optional
 # A file name (in the root of the mod JAR) containing a logo for display
-logoFile="icon.png" #optional
+iconFile="icon.png" #optional
 # A text field displayed in the mod UI
 credits="tom5454, original author of Tom's Peripherals" #optional
 # A text field displayed in the mod UI

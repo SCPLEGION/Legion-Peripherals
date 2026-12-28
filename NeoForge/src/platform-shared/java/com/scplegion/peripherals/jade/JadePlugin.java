@@ -31,8 +31,8 @@ public class JadePlugin implements IWailaPlugin {
 
 	@Override
 	public void registerClient(IWailaClientRegistration registration) {
-		registration.registerBlockComponent(WatchDogTimerProvider.INSTANCE, WatchDogTimerBlock.class);
-		registration.registerBlockComponent(ModemProvider.INSTANCE, CableBlock.class);
-		registration.registerBlockComponent(FullModemProvider.INSTANCE, WiredModemFullBlock.class);
+		registration.registerBlockComponent(WatchDogTimerProvider.Tooltip.INSTANCE, WatchDogTimerBlock.class);
+		registration.registerBlockComponent(ModemProvider.Tooltip.INSTANCE, CableBlock.class);
+		registration.registerBlockComponent(FullModemProvider.Tooltip.INSTANCE, WiredModemFullBlock.class);
 	}
 }

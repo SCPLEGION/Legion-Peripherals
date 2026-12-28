@@ -13,7 +13,7 @@ import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public enum WatchDogTimerProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public enum WatchDogTimerProvider implements IServerDataProvider<BlockAccessor> {
 	INSTANCE;
 
 	@Override
@@ -29,14 +29,24 @@ public enum WatchDogTimerProvider implements IBlockComponentProvider, IServerDat
 		data.putInt("timer", be.getTimer());
 	}
 
-	@Override
-	public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-		boolean en = accessor.getServerData().getBooleanOr("en", false);
-		int limit = accessor.getServerData().getIntOr("limit", 0);
-		int timer = accessor.getServerData().getIntOr("timer", 0);
-		tooltip.add(en ? Component.translatable("label.legion_peripherals.wdt.enabled") : Component.translatable("label.legion_peripherals.wdt.disabled"));
+	/** The part that draws the tooltip, only used on the client */
+	public enum Tooltip implements IBlockComponentProvider {
+		INSTANCE;
 
-		tooltip.add(Component.translatable("label.legion_peripherals.wdt.timeLimit", InfoUtil.ticksToElapsedTime(limit)));
-		tooltip.add(Component.translatable("label.legion_peripherals.wdt.timer", InfoUtil.ticksToElapsedTime(timer)));
+		@Override
+		public Identifier getUid() {
+			return JadePlugin.WATCH_DOG_TIMER;
+		}
+
+		@Override
+		public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+			boolean en = accessor.getServerData().getBooleanOr("en", false);
+			int limit = accessor.getServerData().getIntOr("limit", 0);
+			int timer = accessor.getServerData().getIntOr("timer", 0);
+			tooltip.add(en ? Component.translatable("label.legion_peripherals.wdt.enabled") : Component.translatable("label.legion_peripherals.wdt.disabled"));
+
+			tooltip.add(Component.translatable("label.legion_peripherals.wdt.timeLimit", InfoUtil.ticksToElapsedTime(limit)));
+			tooltip.add(Component.translatable("label.legion_peripherals.wdt.timer", InfoUtil.ticksToElapsedTime(timer)));
+		}
 	}
 }

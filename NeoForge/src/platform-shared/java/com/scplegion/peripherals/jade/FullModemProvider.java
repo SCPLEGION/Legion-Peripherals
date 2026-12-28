@@ -20,7 +20,7 @@ import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public enum FullModemProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public enum FullModemProvider implements IServerDataProvider<BlockAccessor> {
 	INSTANCE;
 
 	@Override
@@ -42,21 +42,31 @@ public enum FullModemProvider implements IBlockComponentProvider, IServerDataPro
 		}
 	}
 
-	@Override
-	public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-		tooltip.add(Component.translatable("label.legion_peripherals.full_modem.list"));
-		boolean hasP = false;
-		var player = Minecraft.getInstance().player;
-		for (Direction d : Direction.values()) {
-			if (accessor.getServerData().contains("p" + d.name())) {
-				String name = accessor.getServerData().getStringOr("p" + d.name(), "");
-				var text = Component.translatable("label.legion_peripherals.side." + d.name().toLowerCase(Locale.ROOT)).append(": ").append(Component.literal(name).withStyle(ChatFormatting.YELLOW));
-				if(d.getAxis() != Axis.Y)
-					text.append(" (" + InfoUtil.getDirectionArrow(d.toYRot() - player.yRotO) + ")");
-				tooltip.add(text);
-				hasP = true;
-			}
+	/** The part that draws the tooltip, only used on the client */
+	public enum Tooltip implements IBlockComponentProvider {
+		INSTANCE;
+
+		@Override
+		public Identifier getUid() {
+			return JadePlugin.FULL_MODEM_INFO;
 		}
-		if (!hasP)tooltip.add(Component.translatable("label.legion_peripherals.full_modem.none"));
+
+		@Override
+		public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+			tooltip.add(Component.translatable("label.legion_peripherals.full_modem.list"));
+			boolean hasP = false;
+			var player = Minecraft.getInstance().player;
+			for (Direction d : Direction.values()) {
+				if (accessor.getServerData().contains("p" + d.name())) {
+					String name = accessor.getServerData().getStringOr("p" + d.name(), "");
+					var text = Component.translatable("label.legion_peripherals.side." + d.name().toLowerCase(Locale.ROOT)).append(": ").append(Component.literal(name).withStyle(ChatFormatting.YELLOW));
+					if(d.getAxis() != Axis.Y)
+						text.append(" (" + InfoUtil.getDirectionArrow(d.toYRot() - player.yRotO) + ")");
+					tooltip.add(text);
+					hasP = true;
+				}
+			}
+			if (!hasP)tooltip.add(Component.translatable("label.legion_peripherals.full_modem.none"));
+		}
 	}
 }

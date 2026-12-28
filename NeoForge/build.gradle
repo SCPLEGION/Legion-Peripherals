@@ -67,6 +67,7 @@ neoForge {
         }
         gameTestServer {
             type = "gameTestServer"
+            systemProperty 'legion_peripherals.gametest', 'true'
             gameDirectory = file('runs/gameTestServer')
         }
     }
