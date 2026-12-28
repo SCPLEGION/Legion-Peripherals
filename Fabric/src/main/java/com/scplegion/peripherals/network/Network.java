@@ -19,8 +19,8 @@ public class Network {
 	}
 
 	public static void initCommon() {
-		PayloadTypeRegistry.playS2C().register(DataPacket.ID, DataPacket.STREAM_CODEC);
-		PayloadTypeRegistry.playC2S().register(DataPacket.ID, DataPacket.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DataPacket.ID, DataPacket.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DataPacket.ID, DataPacket.STREAM_CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(DataPacket.ID, (p, c) -> {
 			if(c.player().containerMenu instanceof IDataReceiver d) {
 				d.receive(p.tag());

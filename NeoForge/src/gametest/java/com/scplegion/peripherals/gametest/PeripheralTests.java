@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.InteractionHand;
@@ -24,17 +25,21 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.TagValueInput;
 
 import com.mojang.datafixers.DSL;
 import com.mojang.serialization.Dynamic;
 
 import com.scplegion.peripherals.Config;
 import com.scplegion.peripherals.Content;
+import com.scplegion.peripherals.block.entity.CameraBlockEntity;
 import com.scplegion.peripherals.block.entity.GPUBlockEntity;
 import com.scplegion.peripherals.block.entity.KeyboardBlockEntity;
 import com.scplegion.peripherals.block.entity.MonitorBlockEntity;
+import com.scplegion.peripherals.block.entity.WatchDogTimerBlockEntity;
 import com.scplegion.peripherals.menu.KeyboardMenu;
 
 public class PeripheralTests {
@@ -489,6 +494,67 @@ public class PeripheralTests {
 				throw Computers.fail(h, b + " is waterlogged");
 		}
 		h.succeed();
+	}
+
+	@Test
+	public static void redstonePort(GameTestHelper h) {
+		h.setBlock(new BlockPos(3, 2, 4), Content.redstonePort.get());
+		h.setBlock(new BlockPos(3, 3, 4), Blocks.REDSTONE_LAMP);
+		Computers c = new Computers(h, new BlockPos(2, 2, 4), """
+				local port = assert(peripheral.find("tm_rsPort"), "no port")
+				assert(port.getAnalogInput("east") == 0)
+				ready()
+				while port.getAnalogInput("east") == 0 do sleep(0.05) end
+				assert(port.getAnalogInput("east") == 15 and port.getAnalogInput("north") == 0)
+				port.setOutput("up", true)
+				""");
+		Computers.whenReady(h, () -> h.setBlock(new BlockPos(4, 2, 4), Blocks.REDSTONE_BLOCK), c);
+		h.succeedWhen(() -> {
+			c.assertDone();
+			h.assertBlockProperty(new BlockPos(3, 3, 4), BlockStateProperties.LIT, true);
+		});
+	}
+
+	/** Copies the saved data of a block to a new one. */
+	private static void copy(GameTestHelper h, BlockPos from, BlockPos to, CompoundTag tag) {
+		h.setBlock(to, h.getBlockState(from));
+		h.getBlockEntity(to, BlockEntity.class).loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
+	}
+
+	@Test
+	public static void settingsAreSaved(GameTestHelper h) {
+		BlockPos camera = new BlockPos(4, 3, 2), timer = new BlockPos(4, 2, 1), camera2 = camera.above(2), timer2 = camera.above(3);
+		h.setBlock(camera, Content.camera.get());
+		h.setBlock(timer, Content.wdt.get().defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+		Computers c = new Computers(h, new BlockPos(4, 2, 2), """
+				peripheral.find("tm_camera").setRotation(12.5, -40)
+				local timer = peripheral.find("tm_wdt")
+				timer.setTimeout(12345)
+				timer.setEnabled(true)
+				""");
+		h.succeedWhen(() -> {
+			c.assertDone();
+			var registries = h.getLevel().registryAccess();
+			CompoundTag saved = h.getBlockEntity(camera, CameraBlockEntity.class).saveCustomOnly(registries);
+			copy(h, camera, camera2, saved);
+			copy(h, timer, timer2, h.getBlockEntity(timer, WatchDogTimerBlockEntity.class).saveCustomOnly(registries));
+			CameraBlockEntity cam = h.getBlockEntity(camera2, CameraBlockEntity.class);
+			if (saved.getFloatOr("yaw", 0) != 12.5F || !cam.saveCustomOnly(registries).equals(saved))throw Computers.fail(h, "Camera: " + saved);
+			WatchDogTimerBlockEntity wdt = h.getBlockEntity(timer2, WatchDogTimerBlockEntity.class);
+			if (!wdt.isEnabled() || wdt.getTimeLimit() != 12345)throw Computers.fail(h, "Timer: " + wdt.isEnabled() + " " + wdt.getTimeLimit());
+		});
+	}
+
+	@Test
+	public static void clientsGetThePicture(GameTestHelper h) {
+		Computers c = run(h, FIND + "gpu.refreshSize() gpu.fill(0x123456) gpu.sync()");
+		BlockPos pos = new BlockPos(5, 2, 4), pos2 = new BlockPos(5, 6, 4);
+		h.succeedWhen(() -> {
+			c.assertDone();
+			assertPixel(h, pos, 7, 7, 0x123456);
+			copy(h, pos, pos2, h.getBlockEntity(pos, MonitorBlockEntity.class).getUpdateTag(h.getLevel().registryAccess()));
+			assertPixel(h, pos2, 7, 7, 0x123456);
+		});
 	}
 
 	/** The game only logs broken files. */

@@ -5,9 +5,9 @@
   "name": "Legion Peripherals tests",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.scplegion.peripherals.gametest.TestTicks"],
-    "fabric-gametest": ["com.scplegion.peripherals.gametest.PeripheralTests"]
+    "main": ["com.scplegion.peripherals.gametest.TestTicks"]
   },
+  "mixins": ["legion_peripherals_gametest.mixins.json"],
   "depends": {
     "legion_peripherals": "*"
   }

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,7 +41,7 @@ public class Platform {
 
 	private static final ResourceKey<CreativeModeTab> ITEM_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(PeripheralsMod.ID, "tab"));
 
-	public static final CreativeModeTab MOD_TAB = FabricItemGroup.builder().title(Component.translatable("itemGroup.legion_peripherals.tab")).icon(() -> new ItemStack(Content.gpu.get())).displayItems((p, out) -> {
+	public static final CreativeModeTab MOD_TAB = FabricCreativeModeTab.builder().title(Component.translatable("itemGroup.legion_peripherals.tab")).icon(() -> new ItemStack(Content.gpu.get())).displayItems((p, out) -> {
 		tabItems.forEach(out::accept);
 	}).build();
 

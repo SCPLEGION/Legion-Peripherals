@@ -2,7 +2,7 @@ package com.scplegion.peripherals;
 
 import org.apache.commons.lang3.tuple.Pair;
 
-import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.ModConfigSpec.IntValue;
 
@@ -67,8 +67,9 @@ public class Config {
 
 	public static int maxScreenSize = 16, maxVRAMSize = 16 * 1024 * 1024, maxMonitorResolution = 64, maxCameraResolution = 256, maxCameraDistance = 64;
 
-	public static void load(ModConfig modConfig) {
-		if (modConfig.getType() == ModConfig.Type.SYNCED) {
+	/** The class of the config itself is in a different package on every loader. */
+	public static void load(IConfigSpec spec) {
+		if (spec == serverSpec) {
 			maxScreenSize = SERVER.maxScreenSize.get();
 			maxVRAMSize = SERVER.maxVRAMSize.get();
 			maxMonitorResolution = SERVER.maxMonitorResolution.get();

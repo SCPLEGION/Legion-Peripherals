@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
@@ -77,7 +78,7 @@ public class GameObject<T> {
 		private List<GameObject<? extends Block>> blocks;
 
 		public GameObjectBlockEntity(String name, List<GameObject<? extends Block>> blocks, BlockEntitySupplier<T> factory) {
-			super(Identifier.fromNamespaceAndPath(PeripheralsMod.ID, name), () -> BlockEntityType.Builder.<T>of(factory, blocks.stream().map(GameObject::get).toArray(Block[]::new)).build(null));
+			super(Identifier.fromNamespaceAndPath(PeripheralsMod.ID, name), () -> new BlockEntityType<>(factory, blocks.stream().map(GameObject::get).collect(Collectors.toUnmodifiableSet())));
 			this.blocks = blocks;
 		}
 

@@ -1,12 +1,8 @@
 pluginManagement {
-    repositories {
-        jcenter()
-        maven {
-            name = 'Fabric'
-            url = 'https://maven.fabricmc.net/'
-        }
-        gradlePluginPortal()
-    }
+	repositories {
+		maven { url = "https://maven.fabricmc.net/" }
+		gradlePluginPortal()
+	}
 }
 
-rootProject.name = "LegionPeripheralsFabric-1.21"
+rootProject.name = "LegionPeripheralsFabric"

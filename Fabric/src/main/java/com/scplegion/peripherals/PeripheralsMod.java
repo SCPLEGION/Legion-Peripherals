@@ -3,7 +3,6 @@ package com.scplegion.peripherals;
 import org.slf4j.Logger;
 
 import net.fabricmc.api.ModInitializer;
-import net.neoforged.fml.config.ModConfig;
 
 import com.mojang.logging.LogUtils;
 
@@ -14,8 +13,9 @@ import com.scplegion.peripherals.platform.Platform;
 
 import dan200.computercraft.api.peripheral.PeripheralLookup;
 
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry;
-import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents;
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.ModConfigEvents;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
 
 public class PeripheralsMod implements ModInitializer {
 	public static final String ID = "legion_peripherals";
@@ -28,16 +28,16 @@ public class PeripheralsMod implements ModInitializer {
 		Content.init();
 		Platform.register();
 
-		NeoForgeConfigRegistry.INSTANCE.register(ID, ModConfig.Type.COMMON, Config.commonSpec);
-		NeoForgeConfigRegistry.INSTANCE.register(ID, ModConfig.Type.SERVER, Config.serverSpec);
+		ConfigRegistry.INSTANCE.register(ID, ModConfig.Type.LOCAL, Config.commonSpec);
+		ConfigRegistry.INSTANCE.register(ID, ModConfig.Type.SYNCED, Config.serverSpec);
 
-		NeoForgeModConfigEvents.loading(ID).register(c -> {
+		ModConfigEvents.loading(ID).register(c -> {
 			LOGGER.info("Loaded Legion Peripherals config file {}", c.getFileName());
-			Config.load(c);
+			Config.load(c.getSpec());
 		});
-		NeoForgeModConfigEvents.reloading(ID).register(c -> {
+		ModConfigEvents.reloading(ID).register(c -> {
 			LOGGER.info("Legion Peripherals config just got changed on the file system!");
-			Config.load(c);
+			Config.load(c.getSpec());
 		});
 
 		PeripheralLookup.get().registerForBlockEntities((b, side) -> {

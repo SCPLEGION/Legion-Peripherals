@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.scplegion.peripherals.gametest.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["RegisterTestsMixin", "RegistryAccessor"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
