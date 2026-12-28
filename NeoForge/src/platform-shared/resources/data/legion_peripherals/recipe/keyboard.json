@@ -1,22 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-  	"bbb",
-    "bbb",
-    "srs"
-  ],
-  "key": {
-  	"b": {
-      "tag": "minecraft:buttons"
-    },
-    "r": {
-      "tag": "c:dusts/redstone"
-    },
-    "s": {
-      "item": "minecraft:stone"
-    }
-  },
-  "result": {
-    "id": "legion_peripherals:keyboard"
-  }
+	"type": "minecraft:crafting_shaped",
+	"pattern": [
+		"bbb",
+		"bbb",
+		"srs"
+	],
+	"key": {
+		"b": "#minecraft:buttons",
+		"r": "#c:dusts/redstone",
+		"s": "minecraft:stone"
+	},
+	"result": {
+		"id": "legion_peripherals:keyboard"
+	}
 }

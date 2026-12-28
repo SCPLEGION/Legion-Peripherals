@@ -1,36 +1,31 @@
 package com.scplegion.peripherals.block;
 
-import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Item.TooltipContext;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.redstone.Orientation;
 
 import com.scplegion.peripherals.Content;
 import com.scplegion.peripherals.block.entity.RedstonePortBlockEntity;
-import com.scplegion.peripherals.client.ClientUtil;
 import com.scplegion.peripherals.util.TickerUtil;
 
 import dan200.computercraft.shared.common.IBundledRedstoneBlock;
 
-public class RedstonePortBlock extends Block implements EntityBlock, IForgeBlock, IBundledRedstoneBlock {
+public class RedstonePortBlock extends Block implements EntityBlock, IBundledRedstoneBlock {
 
-	public RedstonePortBlock() {
-		super(Block.Properties.of().mapColor(DyeColor.RED).sound(SoundType.METAL).strength(5).isRedstoneConductor((a, b, c) -> false));
+	public RedstonePortBlock(Properties properties) {
+		super(properties.mapColor(MapColor.COLOR_RED).sound(BlockSoundSets.METAL).strength(5).isRedstoneConductor((a, b, c) -> false));
 	}
 
 	@Override
@@ -39,19 +34,12 @@ public class RedstonePortBlock extends Block implements EntityBlock, IForgeBlock
 	}
 
 	@Override
-	public final void neighborChanged(BlockState state, Level world, BlockPos pos, Block neighbourBlock, BlockPos neighbourPos, boolean isMoving) {
-		var be = world.getBlockEntity(pos);
-		if (be instanceof RedstonePortBlockEntity te) te.neighborChanged(neighbourPos);
+	protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block neighbourBlock, @Nullable Orientation orientation, boolean isMoving) {
+		if (world.getBlockEntity(pos) instanceof RedstonePortBlockEntity te) te.neighborChanged();
 	}
 
 	@Override
-	public final void onNeighborChange(BlockState state, LevelReader world, BlockPos pos, BlockPos neighbour) {
-		var be = world.getBlockEntity(pos);
-		if (be instanceof RedstonePortBlockEntity te) te.neighborChanged(neighbour);
-	}
-
-	@Override
-	public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+	protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
 		return true;
 	}
 
@@ -83,10 +71,5 @@ public class RedstonePortBlock extends Block implements EntityBlock, IForgeBlock
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state,
 			BlockEntityType<T> type) {
 		return TickerUtil.createTicker(world, false, true);
-	}
-
-	@Override
-	public void appendHoverText(ItemStack p_49816_, TooltipContext p_339606_, List<Component> tooltip, TooltipFlag p_49819_) {
-		ClientUtil.tooltip("redstone_port", tooltip);
 	}
 }

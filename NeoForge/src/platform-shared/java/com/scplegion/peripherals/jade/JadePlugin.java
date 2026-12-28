@@ -1,6 +1,6 @@
 package com.scplegion.peripherals.jade;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.scplegion.peripherals.PeripheralsMod;
 import com.scplegion.peripherals.block.WatchDogTimerBlock;
@@ -18,9 +18,9 @@ import snownee.jade.api.WailaPlugin;
 
 @WailaPlugin
 public class JadePlugin implements IWailaPlugin {
-	public static final ResourceLocation WATCH_DOG_TIMER = ResourceLocation.tryBuild(PeripheralsMod.ID, "wdt_info");
-	public static final ResourceLocation MODEM_INFO = ResourceLocation.tryBuild(PeripheralsMod.ID, "modem_info");
-	public static final ResourceLocation FULL_MODEM_INFO = ResourceLocation.tryBuild(PeripheralsMod.ID, "full_modem_info");
+	public static final Identifier WATCH_DOG_TIMER = Identifier.fromNamespaceAndPath(PeripheralsMod.ID, "wdt_info");
+	public static final Identifier MODEM_INFO = Identifier.fromNamespaceAndPath(PeripheralsMod.ID, "modem_info");
+	public static final Identifier FULL_MODEM_INFO = Identifier.fromNamespaceAndPath(PeripheralsMod.ID, "full_modem_info");
 
 	@Override
 	public void register(IWailaCommonRegistration registration) {

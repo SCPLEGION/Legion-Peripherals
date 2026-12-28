@@ -17,7 +17,7 @@ license="MIT License"
 # The modid of the mod
 modId="legion_peripherals" #mandatory
 # The version number of the mod - there's a few well known ${} variables useable here or just hardcode it
-version="${file.jarVersion}" #mandatory
+version="${mod_version}" #mandatory
  # A display name for the mod
 displayName="Legion Peripherals" #mandatory
 # A URL to query for updates for this mod. See the JSON update specification <here>
@@ -41,7 +41,7 @@ High resolution monitors, a 2D/3D GPU, keyboards and more for CC: Tweaked. Fork 
     # Does this dependency have to exist - if not, ordering below must be specified
     type="required"
     # The version range of the dependency
-    versionRange="[21.0.0-beta,)" #mandatory
+    versionRange="[26.4.1.7-beta,)" #mandatory
     # An ordering relationship for the dependency - BEFORE or AFTER required if the relationship is not mandatory
     ordering="NONE"
     # Side this dependency is applied on - BOTH, CLIENT or SERVER
@@ -50,7 +50,7 @@ High resolution monitors, a 2D/3D GPU, keyboards and more for CC: Tweaked. Fork 
 [[dependencies.legion_peripherals]]
     modId="minecraft"
     type="required"
-    versionRange="[1.21,1.21.2)"
+    versionRange="[26.4.1]"
     ordering="NONE"
     side="BOTH"
 [[dependencies.legion_peripherals]]

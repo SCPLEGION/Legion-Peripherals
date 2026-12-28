@@ -170,7 +170,7 @@ public class GPUBlockEntity extends AbstractPeripheralBlockEntity {
 				}
 			}
 			if (exec) {
-				Platform.getServer().tell(new TickTask(Platform.getServer().getTickCount() + 1, this::sync0));
+				Platform.getServer().schedule(new TickTask(Platform.getServer().getTickCount() + 1, this::sync0));
 			}
 		}
 

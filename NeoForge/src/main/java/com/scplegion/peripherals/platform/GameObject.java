@@ -2,11 +2,12 @@ package com.scplegion.peripherals.platform;
 
 import java.util.Arrays;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -41,7 +42,7 @@ public class GameObject<T> {
 		}
 
 		protected void addAlias(String name) {
-			handle.addAlias(ResourceLocation.tryBuild(PeripheralsMod.OLD_ID, name), ResourceLocation.tryBuild(PeripheralsMod.ID, name));
+			handle.addAlias(Identifier.fromNamespaceAndPath(PeripheralsMod.OLD_ID, name), Identifier.fromNamespaceAndPath(PeripheralsMod.ID, name));
 		}
 
 		public void register(IEventBus bus) {
@@ -49,7 +50,7 @@ public class GameObject<T> {
 		}
 	}
 
-	public ResourceLocation getId() {
+	public Identifier getId() {
 		return value.getId();
 	}
 
@@ -63,7 +64,7 @@ public class GameObject<T> {
 		public <BE extends BlockEntity, I extends BlockEntityType<BE>> GameObjectBlockEntity<BE> registerBE(String name, BlockEntitySupplier<BE> sup, GameObject<? extends Block>... blocks) {
 			addAlias(name);
 			return new GameObjectBlockEntity<>(handle.register(name, () -> {
-				return BlockEntityType.Builder.<BE>of(sup, Arrays.stream(blocks).map(GameObject::get).toArray(Block[]::new)).build(null);
+				return new BlockEntityType<>(sup, Arrays.stream(blocks).map(GameObject::get).collect(Collectors.toUnmodifiableSet()));
 			}));
 		}
 	}

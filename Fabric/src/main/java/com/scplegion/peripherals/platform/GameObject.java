@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -15,11 +15,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType.BlockEntitySupplie
 import com.scplegion.peripherals.PeripheralsMod;
 
 public class GameObject<T> {
-	private final ResourceLocation id;
+	private final Identifier id;
 	private final Supplier<? extends T> sup;
 	private T value;
 
-	private GameObject(ResourceLocation id,Supplier<? extends T> sup) {
+	private GameObject(Identifier id,Supplier<? extends T> sup) {
 		this.id = id;
 		this.sup = sup;
 	}
@@ -42,7 +42,7 @@ public class GameObject<T> {
 		}
 
 		public <I extends T> GameObject<I> register(final String name, final Supplier<? extends I> sup) {
-			GameObject<I> obj = new GameObject<>(ResourceLocation.tryBuild(PeripheralsMod.ID, name), sup);
+			GameObject<I> obj = new GameObject<>(Identifier.fromNamespaceAndPath(PeripheralsMod.ID, name), sup);
 			toRegister.add(obj);
 			return obj;
 		}
@@ -50,12 +50,12 @@ public class GameObject<T> {
 		public void runRegistration() {
 			for (GameObject<? extends T> gameObject : toRegister) {
 				Registry.register(registry, gameObject.getId(), gameObject.make());
-				registry.addAlias(ResourceLocation.tryBuild(PeripheralsMod.OLD_ID, gameObject.getId().getPath()), gameObject.getId());
+				registry.addAlias(Identifier.fromNamespaceAndPath(PeripheralsMod.OLD_ID, gameObject.getId().getPath()), gameObject.getId());
 			}
 		}
 	}
 
-	public ResourceLocation getId() {
+	public Identifier getId() {
 		return id;
 	}
 
@@ -77,7 +77,7 @@ public class GameObject<T> {
 		private List<GameObject<? extends Block>> blocks;
 
 		public GameObjectBlockEntity(String name, List<GameObject<? extends Block>> blocks, BlockEntitySupplier<T> factory) {
-			super(ResourceLocation.tryBuild(PeripheralsMod.ID, name), () -> BlockEntityType.Builder.<T>of(factory, blocks.stream().map(GameObject::get).toArray(Block[]::new)).build(null));
+			super(Identifier.fromNamespaceAndPath(PeripheralsMod.ID, name), () -> BlockEntityType.Builder.<T>of(factory, blocks.stream().map(GameObject::get).toArray(Block[]::new)).build(null));
 			this.blocks = blocks;
 		}
 

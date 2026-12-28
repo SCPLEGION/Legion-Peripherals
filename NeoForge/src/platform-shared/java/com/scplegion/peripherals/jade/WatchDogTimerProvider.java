@@ -2,7 +2,7 @@ package com.scplegion.peripherals.jade;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.scplegion.peripherals.block.entity.WatchDogTimerBlockEntity;
 import com.scplegion.peripherals.util.InfoUtil;
@@ -17,7 +17,7 @@ public enum WatchDogTimerProvider implements IBlockComponentProvider, IServerDat
 	INSTANCE;
 
 	@Override
-	public ResourceLocation getUid() {
+	public Identifier getUid() {
 		return JadePlugin.WATCH_DOG_TIMER;
 	}
 
@@ -31,9 +31,9 @@ public enum WatchDogTimerProvider implements IBlockComponentProvider, IServerDat
 
 	@Override
 	public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-		boolean en = accessor.getServerData().getBoolean("en");
-		int limit = accessor.getServerData().getInt("limit");
-		int timer = accessor.getServerData().getInt("timer");
+		boolean en = accessor.getServerData().getBooleanOr("en", false);
+		int limit = accessor.getServerData().getIntOr("limit", 0);
+		int timer = accessor.getServerData().getIntOr("timer", 0);
 		tooltip.add(en ? Component.translatable("label.legion_peripherals.wdt.enabled") : Component.translatable("label.legion_peripherals.wdt.disabled"));
 
 		tooltip.add(Component.translatable("label.legion_peripherals.wdt.timeLimit", InfoUtil.ticksToElapsedTime(limit)));

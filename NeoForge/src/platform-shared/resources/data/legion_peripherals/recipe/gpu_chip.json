@@ -1,12 +1,10 @@
 {
-  "type": "minecraft:smelting",
-  "group": "gpu_chip_raw",
-  "ingredient": {
-    "item": "legion_peripherals:gpu_chip_raw"
-  },
-  "result": {
-	"id": "legion_peripherals:gpu_chip"
-  },
-  "experience": 0.7,
-  "cookingtime": 200
+	"type": "minecraft:smelting",
+	"group": "gpu_chip_raw",
+	"ingredient": "legion_peripherals:gpu_chip_raw",
+	"result": {
+		"id": "legion_peripherals:gpu_chip"
+	},
+	"experience": 0.7,
+	"cookingtime": 200
 }

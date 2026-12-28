@@ -1,25 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-  	"ab ",
-    " r ",
-    "  c"
-  ],
-  "key": {
-  	"b": {
-      "tag": "minecraft:buttons"
-    },
-    "r": {
-      "tag": "c:dusts/redstone"
-    },
-    "c": {
-      "tag": "c:ingots/copper"
-    },
-	"a": {
-      "tag": "c:gems/amethyst"
-    }
-  },
-  "result": {
-    "id": "legion_peripherals:laser_pointer"
-  }
+	"type": "minecraft:crafting_shaped",
+	"pattern": [
+		"ab ",
+		" r ",
+		"  c"
+	],
+	"key": {
+		"b": "#minecraft:buttons",
+		"r": "#c:dusts/redstone",
+		"c": "#c:ingots/copper",
+		"a": "#c:gems/amethyst"
+	},
+	"result": {
+		"id": "legion_peripherals:laser_pointer"
+	}
 }

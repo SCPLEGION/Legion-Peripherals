@@ -9,11 +9,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BeaconBeamBlock;
@@ -70,7 +69,7 @@ public class CameraRenderer {
 
 		level.getEntities((Entity) null, new AABB(camera).inflate(distance), e -> !e.isInvisible() && !e.isSpectator()).stream().
 		sorted(Comparator.comparingDouble(e -> e.distanceToSqr(origin))).limit(MAX_ENTITIES).
-		forEach(e -> entities.add(new Box(e.getBoundingBox(), shade(entityColor(e), light(e.blockPosition())))));
+		forEach(e -> entities.add(new Box(e.getBoundingBox(), shade(EntityColors.get(e), light(e.blockPosition())))));
 	}
 
 	/** Returns true if the picture is done, false if the time is up. */
@@ -141,7 +140,7 @@ public class CameraRenderer {
 				face = sz > 0 ? Direction.NORTH : Direction.SOUTH;
 			}
 			if (t >= entityDist)return tint.over(fog(entityColor, entityDist));
-			if (t > distance || y < level.getMinBuildHeight() && sy <= 0 || y >= level.getMaxBuildHeight() && sy >= 0)
+			if (t > distance || y < level.getMinY() && sy <= 0 || y > level.getMaxY() && sy >= 0)
 				return tint.over(entityDist < distance ? fog(entityColor, entityDist) : sky);
 
 			pos.set(x, y, z);
@@ -176,7 +175,7 @@ public class CameraRenderer {
 			}
 
 			float light;
-			if (state.isSolidRender(world, pos)) {
+			if (state.isSolidRender()) {
 				light = light(pos.move(face));
 			} else {
 				BlockHitResult hit = state.getShape(world, pos).clip(origin, end, pos);
@@ -193,35 +192,26 @@ public class CameraRenderer {
 	}
 
 	private float light(BlockPos pos) {
-		float l = Mth.clamp(level.getLightEngine().getRawBrightness(pos, level.getSkyDarken()), 0, 15) / 15F;
+		float l = Math.clamp(level.getLightEngine().getRawBrightness(pos, level.getSkyDarken()), 0, 15) / 15F;
 		return Mth.lerp(Math.max(level.dimensionType().ambientLight(), 0.05F), l / (4 - 3 * l), 1);
 	}
 
 	private int fog(int color, double dist) {
-		float f = (float) Mth.clamp((dist / distance - 0.6) / 0.4, 0, 1);
-		return Mth.color(
-				Mth.lerp(f, (color >> 16 & 255) / 255F, (sky >> 16 & 255) / 255F),
-				Mth.lerp(f, (color >> 8 & 255) / 255F, (sky >> 8 & 255) / 255F),
-				Mth.lerp(f, (color & 255) / 255F, (sky & 255) / 255F));
+		float f = (float) Math.clamp((dist / distance - 0.6) / 0.4, 0, 1);
+		return (int) Mth.lerp(f, color >> 16 & 255, sky >> 16 & 255) << 16 |
+				(int) Mth.lerp(f, color >> 8 & 255, sky >> 8 & 255) << 8 |
+				(int) Mth.lerp(f, color & 255, sky & 255);
 	}
 
 	private int skyColor() {
-		var biome = level.getBiome(camera).value();
-		if (!level.dimensionType().hasSkyLight())return shade(biome.getFogColor(), level.dimensionType().ambientLight() > 0 ? 1 : 0.15F);
-		return shade(biome.getSkyColor(), Mth.clamp(Mth.cos(level.getTimeOfDay(1) * Mth.TWO_PI) * 2 + 0.5F, 0.02F, 1));
-	}
-
-	private static int entityColor(Entity e) {
-		if (e instanceof Player)return 0x3C6EFF;
-		if (e instanceof ItemEntity i && Block.byItem(i.getItem().getItem()).defaultMapColor().col != 0)
-			return Block.byItem(i.getItem().getItem()).defaultMapColor().col;
-		SpawnEggItem egg = SpawnEggItem.byId(e.getType());
-		return egg != null ? egg.getColor(0) & 0xFFFFFF : 0xB0A080;
+		boolean hasSky = level.dimensionType().hasSkyLight();
+		var color = level.environmentAttributes().getValue(hasSky ? EnvironmentAttributes.SKY_COLOR : EnvironmentAttributes.FOG_COLOR, origin);
+		return ARGB.colorFromVector3f(color) & 0xFFFFFF;
 	}
 
 	private static Direction faceOf(AABB box, Vec3 hit) {
 		Vec3 c = box.getCenter();
-		return Direction.getNearest((hit.x - c.x) / box.getXsize(), (hit.y - c.y) / box.getYsize(), (hit.z - c.z) / box.getZsize());
+		return Direction.getApproximateNearest((hit.x - c.x) / box.getXsize(), (hit.y - c.y) / box.getYsize(), (hit.z - c.z) / box.getZsize());
 	}
 
 	private static float faceShade(Direction face) {
@@ -272,7 +262,7 @@ public class CameraRenderer {
 		}
 
 		private LevelChunk chunk(BlockPos pos) {
-			long p = ChunkPos.asLong(pos);
+			long p = ChunkPos.pack(pos);
 			if (p != lastPos) {
 				lastPos = p;
 				if (!chunks.containsKey(p))chunks.put(p, level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4));
@@ -304,8 +294,8 @@ public class CameraRenderer {
 		}
 
 		@Override
-		public int getMinBuildHeight() {
-			return level.getMinBuildHeight();
+		public int getMinY() {
+			return level.getMinY();
 		}
 	}
 }

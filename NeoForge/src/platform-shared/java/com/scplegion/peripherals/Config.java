@@ -68,7 +68,7 @@ public class Config {
 	public static int maxScreenSize = 16, maxVRAMSize = 16 * 1024 * 1024, maxMonitorResolution = 64, maxCameraResolution = 256, maxCameraDistance = 64;
 
 	public static void load(ModConfig modConfig) {
-		if (modConfig.getType() == ModConfig.Type.SERVER) {
+		if (modConfig.getType() == ModConfig.Type.SYNCED) {
 			maxScreenSize = SERVER.maxScreenSize.get();
 			maxVRAMSize = SERVER.maxVRAMSize.get();
 			maxMonitorResolution = SERVER.maxMonitorResolution.get();

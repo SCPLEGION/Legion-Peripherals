@@ -8,7 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.scplegion.peripherals.util.InfoUtil;
 
@@ -24,7 +24,7 @@ public enum FullModemProvider implements IBlockComponentProvider, IServerDataPro
 	INSTANCE;
 
 	@Override
-	public ResourceLocation getUid() {
+	public Identifier getUid() {
 		return JadePlugin.FULL_MODEM_INFO;
 	}
 
@@ -49,7 +49,7 @@ public enum FullModemProvider implements IBlockComponentProvider, IServerDataPro
 		var player = Minecraft.getInstance().player;
 		for (Direction d : Direction.values()) {
 			if (accessor.getServerData().contains("p" + d.name())) {
-				String name = accessor.getServerData().getString("p" + d.name());
+				String name = accessor.getServerData().getStringOr("p" + d.name(), "");
 				var text = Component.translatable("label.legion_peripherals.side." + d.name().toLowerCase(Locale.ROOT)).append(": ").append(Component.literal(name).withStyle(ChatFormatting.YELLOW));
 				if(d.getAxis() != Axis.Y)
 					text.append(" (" + InfoUtil.getDirectionArrow(d.toYRot() - player.yRotO) + ")");

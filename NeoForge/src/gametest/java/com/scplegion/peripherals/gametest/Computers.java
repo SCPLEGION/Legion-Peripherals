@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelResource;
 
 import dan200.computercraft.shared.ModRegistry;
@@ -20,10 +21,12 @@ class Computers {
 	private static final AtomicInteger NEXT_ID = new AtomicInteger((int) (System.currentTimeMillis() / 1000 % 10_000_000) * 100) /* the world is reused between runs */;
 	private static final Path EXAMPLES = Path.of(System.getProperty("legion_peripherals.examples"));
 
+	private final GameTestHelper helper;
 	private final Path dir;
 
 	/** Runs the code on a new computer, it has to end without an error. */
 	Computers(GameTestHelper helper, BlockPos pos, String lua) {
+		this.helper = helper;
 		int id = NEXT_ID.incrementAndGet();
 		dir = helper.getLevel().getServer().getWorldPath(LevelResource.ROOT).resolve("computercraft").resolve("computer").resolve(Integer.toString(id));
 		try {
@@ -45,10 +48,14 @@ class Computers {
 			throw new UncheckedIOException(e);
 		}
 		helper.setBlock(pos, ModRegistry.Blocks.COMPUTER_ADVANCED.get());
-		ComputerBlockEntity be = helper.getBlockEntity(pos);
+		ComputerBlockEntity be = helper.getBlockEntity(pos, ComputerBlockEntity.class);
 		be.setComputerID(id);
 		// Wait for the peripherals around the computer
 		helper.runAfterDelay(3, () -> be.createServerComputer().turnOn());
+	}
+
+	static GameTestAssertException fail(GameTestHelper helper, String message) {
+		return helper.assertionException(Component.literal(message));
 	}
 
 	/** Empty while the program is running. */
@@ -63,12 +70,12 @@ class Computers {
 
 	void assertDone() {
 		assertNotFailed();
-		if (result().isEmpty())throw new GameTestAssertException("The program is still running");
+		if (result().isEmpty())throw fail(helper, "The program is still running");
 	}
 
 	void assertNotFailed() {
 		String r = result();
-		if (!r.isEmpty() && !r.equals("ok"))throw new GameTestAssertException(r);
+		if (!r.isEmpty() && !r.equals("ok"))throw fail(helper, r);
 	}
 
 	/** Runs the task once the programs created a file called ready. */

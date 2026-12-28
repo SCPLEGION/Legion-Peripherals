@@ -293,21 +293,8 @@ public class RedstonePortBlockEntity extends AbstractPeripheralBlockEntity imple
 		for (var dir : DirectionUtil.FACINGS) updateRedstoneInput(dir, pos.relative(dir));
 	}
 
-	public void neighborChanged(BlockPos neighbour) {
-		updateInputAt(neighbour);
-	}
-
-	private void updateInputAt(BlockPos neighbour) {
-		for (var dir : DirectionUtil.FACINGS) {
-			var offset = getBlockPos().relative(dir);
-			if (offset.equals(neighbour)) {
-				updateRedstoneInput(dir, offset);
-				return;
-			}
-		}
-
-		// If the position is not any adjacent one, update all inputs. This is pretty terrible, but some redstone mods
-		// handle this incorrectly.
+	/** The game does not tell which side has changed. */
+	public void neighborChanged() {
 		updateRedstoneInputs();
 	}
 }

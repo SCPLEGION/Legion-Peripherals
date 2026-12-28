@@ -2,11 +2,10 @@ package com.scplegion.peripherals.block.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import com.scplegion.peripherals.Content;
 import com.scplegion.peripherals.api.LuaException;
@@ -43,17 +42,17 @@ public class WatchDogTimerBlockEntity extends AbstractPeripheralBlockEntity impl
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider p_338445_) {
-		super.loadAdditional(tag, p_338445_);
-		enabled = tag.getBoolean("enabled");
-		timeLimit = tag.getInt("timeLimit");
+	protected void loadAdditional(ValueInput in) {
+		super.loadAdditional(in);
+		enabled = in.getBooleanOr("enabled", false);
+		timeLimit = in.getIntOr("timeLimit", 0);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-		super.saveAdditional(tag, provider);
-		tag.putBoolean("enabled", enabled);
-		tag.putInt("timeLimit", timeLimit);
+	protected void saveAdditional(ValueOutput out) {
+		super.saveAdditional(out);
+		out.putBoolean("enabled", enabled);
+		out.putInt("timeLimit", timeLimit);
 	}
 
 	@Override

@@ -6,7 +6,7 @@ import java.util.function.Function;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,7 +33,7 @@ import mcjty.theoneprobe.api.TextStyleClass;
 import mcjty.theoneprobe.config.Config;
 
 public class TheOneProbeHandler implements Function<ITheOneProbe, Void>, IProbeInfoProvider {
-	private static final ResourceLocation ICONS = ResourceLocation.tryBuild("theoneprobe", "textures/gui/icons.png");
+	private static final Identifier ICONS = Identifier.fromNamespaceAndPath("theoneprobe", "textures/gui/icons.png");
 	public static ITheOneProbe theOneProbeImp;
 
 	public static TheOneProbeHandler create() {
@@ -103,7 +103,7 @@ public class TheOneProbeHandler implements Function<ITheOneProbe, Void>, IProbeI
 	}
 
 	@Override
-	public ResourceLocation getID() {
-		return ResourceLocation.tryBuild(PeripheralsMod.ID, "top");
+	public Identifier getID() {
+		return Identifier.fromNamespaceAndPath(PeripheralsMod.ID, "top");
 	}
 }

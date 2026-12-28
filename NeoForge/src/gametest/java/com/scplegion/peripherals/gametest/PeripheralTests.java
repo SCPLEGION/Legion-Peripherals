@@ -4,20 +4,21 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.AfterBatch;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -25,8 +26,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import com.mojang.datafixers.DSL;
+import com.mojang.serialization.Dynamic;
 
 import com.scplegion.peripherals.Config;
 import com.scplegion.peripherals.Content;
@@ -35,8 +37,6 @@ import com.scplegion.peripherals.block.entity.KeyboardBlockEntity;
 import com.scplegion.peripherals.block.entity.MonitorBlockEntity;
 import com.scplegion.peripherals.menu.KeyboardMenu;
 
-@GameTestHolder("legion_peripherals")
-@PrefixGameTestTemplate(false)
 public class PeripheralTests {
 	private static final String FIND = "local gpu = assert(peripheral.find('tm_gpu'), 'no gpu')\n";
 
@@ -49,14 +49,14 @@ public class PeripheralTests {
 
 	/** ARGB color of a pixel of a monitor, counted from its top left corner. */
 	private static int pixel(GameTestHelper h, BlockPos pos, int x, int y) {
-		MonitorBlockEntity m = h.getBlockEntity(pos);
-		if (m.screen.length == 0)throw new GameTestAssertException("Monitor at " + pos + " is empty");
+		MonitorBlockEntity m = h.getBlockEntity(pos, MonitorBlockEntity.class);
+		if (m.screen.length == 0)throw Computers.fail(h, "Monitor at " + pos + " is empty");
 		return Integer.reverseBytes(m.screen[y * m.width + x]) >>> 8;
 	}
 
 	private static void assertPixel(GameTestHelper h, BlockPos pos, int x, int y, int color) {
 		int c = pixel(h, pos, x, y);
-		if (c != color)throw new GameTestAssertException("%s at %d,%d is %06x instead of %06x".formatted(pos, x, y, c, color));
+		if (c != color)throw Computers.fail(h, "%s at %d,%d is %06x instead of %06x".formatted(pos, x, y, c, color));
 	}
 
 	/** Runs a program on a wall of 3x2 monitors. */
@@ -66,7 +66,7 @@ public class PeripheralTests {
 		return new Computers(h, new BlockPos(2, 2, 4), lua);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #28
+	@Test // #28
 	public static void refreshSizeWaitsForTheResult(GameTestHelper h) {
 		Computers c = run(h, FIND + """
 				gpu.refreshSize()
@@ -76,7 +76,7 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #24
+	@Test // #24
 	public static void gpuBelowTheScreen(GameTestHelper h) {
 		wall(h, new BlockPos(4, 3, 4), 3, 2, Direction.SOUTH);
 		h.setBlock(new BlockPos(5, 2, 4), Content.gpu.get());
@@ -95,7 +95,7 @@ public class PeripheralTests {
 		});
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #24
+	@Test // #24
 	public static void gpuAboveTheScreen(GameTestHelper h) {
 		wall(h, new BlockPos(4, 2, 4), 3, 2, Direction.SOUTH);
 		h.setBlock(new BlockPos(6, 4, 4), Content.gpu.get());
@@ -107,20 +107,15 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@AfterBatch(batch = "config")
-	public static void restoreConfig(ServerLevel level) {
+	/** Called after every test that changes the config. */
+	static void restoreConfig() {
 		Config.maxVRAMSize = Config.SERVER.maxVRAMSize.get();
 		Config.maxMonitorResolution = Config.SERVER.maxMonitorResolution.get();
 		Config.maxScreenSize = Config.SERVER.maxScreenSize.get();
 		Config.maxCameraDistance = Config.SERVER.maxCameraDistance.get();
 	}
 
-	@AfterBatch(batch = "too_big")
-	public static void restoreConfig2(ServerLevel level) {
-		restoreConfig(level);
-	}
-
-	@GameTest(template = "empty", timeoutTicks = 1500, batch = "config") // #45, #13
+	@Test(changesConfig = true) // #45, #13
 	public static void configIsUsed(GameTestHelper h) {
 		Config.maxVRAMSize = 32 * 1024 * 1024;
 		Config.maxMonitorResolution = 128;
@@ -143,7 +138,7 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500, batch = "too_big")
+	@Test(changesConfig = true)
 	public static void recoversFromATooBigScreen(GameTestHelper h) {
 		Config.maxScreenSize = 2;
 		Computers c = run(h, FIND + """
@@ -166,7 +161,7 @@ public class PeripheralTests {
 		});
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #35
+	@Test // #35
 	public static void textColors(GameTestHelper h) {
 		Computers c = run(h, FIND + """
 				gpu.refreshSize()
@@ -178,11 +173,11 @@ public class PeripheralTests {
 			c.assertNotFailed();
 			Set<Integer> colors = new HashSet<>();
 			for (int x = 0; x < 8; x++) for (int y = 0; y < 8; y++) colors.add(pixel(h, new BlockPos(4, 3, 4), x, y));
-			if (!colors.equals(Set.of(0xCC4C4C, 0x57A64E)))throw new GameTestAssertException("Colors: " + colors.stream().map(Integer::toHexString).toList());
+			if (!colors.equals(Set.of(0xCC4C4C, 0x57A64E)))throw Computers.fail(h, "Colors: " + colors.stream().map(Integer::toHexString).toList());
 		});
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #30: Lua side of nil and object results
+	@Test // #30: Lua side of nil and object results
 	public static void parentWindows(GameTestHelper h) {
 		Computers c = run(h, FIND + """
 				gpu.refreshSize()
@@ -198,7 +193,7 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #37
+	@Test // #37
 	public static void roomOfMonitors(GameTestHelper h) {
 		// The inside of a room, 3 monitors on every side
 		wall(h, new BlockPos(4, 2, 3), 3, 2, Direction.SOUTH);
@@ -229,7 +224,7 @@ public class PeripheralTests {
 		});
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #37
+	@Test // #37
 	public static void pillarOfMonitors(GameTestHelper h) {
 		wall(h, new BlockPos(4, 2, 7), 2, 2, Direction.SOUTH);
 		wall(h, new BlockPos(5, 2, 6), 2, 2, Direction.EAST);
@@ -243,7 +238,7 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500)
+	@Test
 	public static void everyComputerGetsItsOwnEvent(GameTestHelper h) {
 		wall(h, new BlockPos(4, 2, 4), 1, 1, Direction.SOUTH);
 		h.setBlock(new BlockPos(3, 2, 4), Content.gpu.get());
@@ -257,8 +252,8 @@ public class PeripheralTests {
 		Computers a = new Computers(h, new BlockPos(2, 2, 4), lua);
 		Computers b = new Computers(h, new BlockPos(3, 1, 4), lua);
 		Computers.whenReady(h, () -> {
-			GPUBlockEntity gpu = h.getBlockEntity(new BlockPos(3, 2, 4));
-			gpu.monitorClick(h.getBlockEntity(new BlockPos(4, 2, 4)), 3, 5, false);
+			GPUBlockEntity gpu = h.getBlockEntity(new BlockPos(3, 2, 4), GPUBlockEntity.class);
+			gpu.monitorClick(h.getBlockEntity(new BlockPos(4, 2, 4), MonitorBlockEntity.class), 3, 5, false);
 		}, a, b);
 		h.succeedWhen(() -> {
 			a.assertDone();
@@ -266,7 +261,7 @@ public class PeripheralTests {
 		});
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #36
+	@Test // #36
 	public static void lockedMouseEvents(GameTestHelper h) {
 		h.setBlock(new BlockPos(3, 2, 4), Content.keyboard.get());
 		Computers c = new Computers(h, new BlockPos(2, 2, 4), """
@@ -286,7 +281,7 @@ public class PeripheralTests {
 				""");
 		Player player = h.makeMockPlayer(GameType.CREATIVE);
 		Computers.whenReady(h, () -> {
-			KeyboardMenu menu = new KeyboardMenu(1, player.getInventory(), h.<KeyboardBlockEntity>getBlockEntity(new BlockPos(3, 2, 4)));
+			KeyboardMenu menu = new KeyboardMenu(1, player.getInventory(), h.getBlockEntity(new BlockPos(3, 2, 4), KeyboardBlockEntity.class));
 			menu.receive(tag("mouseLock", t -> t.putBoolean("v", true)));
 			menu.receive(tag("mouseMove", t -> {
 				t.putInt("x", 12);
@@ -307,35 +302,43 @@ public class PeripheralTests {
 		return t;
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #15
+	@Test // #15
 	public static void laserPointerWorksOnAnyBlock(GameTestHelper h) {
 		h.setBlock(new BlockPos(4, 2, 4), Blocks.STONE);
 		Player player = h.makeMockPlayer(GameType.CREATIVE);
 		ItemStack stack = new ItemStack(Content.laserPointer.get());
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-		player.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 3, 1)));
+		player.snapTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 3, 1)));
 		stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
 		h.succeed();
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500)
+	/** Converts data that was saved by Minecraft 1.21.1. */
+	private static Dynamic<Tag> upgrade(DSL.TypeReference type, CompoundTag data) {
+		return DataFixers.getDataFixer().update(type, new Dynamic<>(NbtOps.INSTANCE, data), 3955, SharedConstants.getCurrentVersion().dataVersion().version());
+	}
+
+	@Test
 	public static void oldWorldsKeepTheirBlocks(GameTestHelper h) {
 		for (Block b : BuiltInRegistries.BLOCK) {
-			ResourceLocation id = BuiltInRegistries.BLOCK.getKey(b);
+			Identifier id = BuiltInRegistries.BLOCK.getKey(b);
 			if (!id.getNamespace().equals("legion_peripherals"))continue;
-			ResourceLocation old = ResourceLocation.fromNamespaceAndPath("toms_peripherals", id.getPath());
+			Identifier old = Identifier.fromNamespaceAndPath("toms_peripherals", id.getPath());
 			CompoundTag state = new CompoundTag();
 			state.putString("Name", old.toString());
 			// This is how chunks are loaded
-			if (BlockState.CODEC.parse(NbtOps.INSTANCE, state).result().map(BlockState::getBlock).orElse(null) != b)throw new GameTestAssertException("Block " + old);
+			if (BlockState.CODEC.parse(upgrade(References.BLOCK_STATE, state)).result().map(BlockState::getBlock).orElse(null) != b)throw Computers.fail(h, "Block " + old);
 			CompoundTag item = new CompoundTag();
 			item.putString("id", old.toString());
 			item.putInt("count", 1);
-			if (!ItemStack.parseOptional(h.getLevel().registryAccess(), item).is(b.asItem()))throw new GameTestAssertException("Item " + old);
+			var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			if (ItemStack.CODEC.parse(ops, upgrade(References.ITEM_STACK, item).getValue()).result().filter(s -> s.is(b.asItem())).isEmpty())throw Computers.fail(h, "Item " + old);
 		}
 		for (String be : Arrays.asList("gpu", "monitor", "wdt", "redstone_port", "keyboard")) {
-			if (!BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(ResourceLocation.fromNamespaceAndPath("toms_peripherals", be)).isPresent())
-				throw new GameTestAssertException("Block entity " + be);
+			CompoundTag tag = new CompoundTag();
+			tag.putString("id", "toms_peripherals:" + be);
+			String id = upgrade(References.BLOCK_ENTITY, tag).get("id").asString("");
+			if (!BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(Identifier.parse(id)).isPresent())throw Computers.fail(h, "Block entity " + id);
 		}
 		h.succeed();
 	}
@@ -345,7 +348,7 @@ public class PeripheralTests {
 		h.setBlock(new BlockPos(4, 3, 2), Content.camera.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
 		for (int x = 0; x <= 8; x++)
 			for (int y = 1; y <= 6; y++)
-				h.setBlock(new BlockPos(x, y, 6), y >= 4 ? Blocks.YELLOW_CONCRETE : x >= 5 ? Blocks.BLUE_CONCRETE : Blocks.RED_CONCRETE);
+				h.setBlock(new BlockPos(x, y, 6), y >= 4 ? Blocks.CONCRETE.pick(DyeColor.YELLOW) : x >= 5 ? Blocks.CONCRETE.pick(DyeColor.BLUE) : Blocks.CONCRETE.pick(DyeColor.RED));
 	}
 
 	private static final String CAMERA = """
@@ -361,7 +364,7 @@ public class PeripheralTests {
 			local function expect(got, want) if got ~= want then error("expected " .. want .. ", got " .. got, 2) end end
 			""";
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #16
+	@Test // #16
 	public static void cameraTakesPictures(GameTestHelper h) {
 		cameraRoom(h);
 		Computers c = new Computers(h, new BlockPos(4, 2, 2), CAMERA + """
@@ -392,11 +395,11 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #16
+	@Test // #16
 	public static void cameraSeesThroughGlassAndWater(GameTestHelper h) {
 		cameraRoom(h);
 		h.setBlock(new BlockPos(3, 3, 4), Blocks.GLASS);
-		h.setBlock(new BlockPos(4, 3, 4), Blocks.BLUE_STAINED_GLASS);
+		h.setBlock(new BlockPos(4, 3, 4), Blocks.STAINED_GLASS.pick(DyeColor.BLUE));
 		h.setBlock(new BlockPos(5, 3, 4), Blocks.STONE_SLAB); // The upper half is empty
 		Computers c = new Computers(h, new BlockPos(4, 2, 2), CAMERA + """
 				cam.setRotation(26, 0)
@@ -413,11 +416,11 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) // #16
+	@Test // #16
 	public static void cameraSeesEntities(GameTestHelper h) {
 		cameraRoom(h);
 		h.setBlock(new BlockPos(4, 2, 4), Blocks.STONE);
-		h.spawnWithNoFreeWill(EntityType.SLIME, new BlockPos(4, 3, 4)).setSize(1, true);
+		h.spawnWithNoFreeWill(EntityTypes.SLIME, new BlockPos(4, 3, 4)).setSize(1, true);
 		Computers c = new Computers(h, new BlockPos(4, 2, 2), CAMERA + """
 				cam.setRotation(0, -8)
 				local r, g, b = rgb(cam.takePicture(1, 1)[1])
@@ -428,15 +431,15 @@ public class PeripheralTests {
 
 	/** Number of loaded chunks up to 256 blocks to the north. */
 	private static int loadedChunks(GameTestHelper h) {
-		ChunkPos c = new ChunkPos(h.absolutePos(new BlockPos(4, 3, 2)));
+		ChunkPos c = ChunkPos.containing(h.absolutePos(new BlockPos(4, 3, 2)));
 		int n = 0;
 		for (int x = -16; x <= 16; x++)
 			for (int z = -16; z <= 0; z++)
-				if (h.getLevel().getChunkSource().getChunkNow(c.x + x, c.z + z) != null)n++;
+				if (h.getLevel().getChunkSource().getChunkNow(c.x() + x, c.z() + z) != null)n++;
 		return n;
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500, batch = "camera") // #16
+	@Test(changesConfig = true) // #16
 	public static void bigPicturesDoNotLoadChunks(GameTestHelper h) {
 		Config.maxCameraDistance = 256;
 		cameraRoom(h);
@@ -447,20 +450,15 @@ public class PeripheralTests {
 				expect(#cam.takePicture(size, size), size * size)
 				""");
 		int loaded = loadedChunks(h);
-		if (loaded > 400)throw new GameTestAssertException("Too many chunks are loaded for this test: " + loaded);
+		if (loaded > 400)throw Computers.fail(h, "Too many chunks are loaded for this test: " + loaded);
 		h.succeedWhen(() -> {
 			c.assertDone();
 			int now = loadedChunks(h);
-			if (now > loaded)throw new GameTestAssertException("Loaded " + (now - loaded) + " chunks");
+			if (now > loaded)throw Computers.fail(h, "Loaded " + (now - loaded) + " chunks");
 		});
 	}
 
-	@AfterBatch(batch = "camera")
-	public static void restoreConfig3(ServerLevel level) {
-		restoreConfig(level);
-	}
-
-	@GameTest(template = "empty", timeoutTicks = 1500) // #16
+	@Test // #16
 	public static void picturesCanBecomeImages(GameTestHelper h) {
 		cameraRoom(h);
 		h.setBlock(new BlockPos(5, 2, 2), Content.gpu.get());
@@ -476,19 +474,41 @@ public class PeripheralTests {
 		h.succeedWhen(c::assertDone);
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500)
+	@Test
 	public static void exampleCamera(GameTestHelper h) {
 		h.setBlock(new BlockPos(2, 3, 4), Content.camera.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
-		h.setBlock(new BlockPos(2, 3, 6), Blocks.RED_CONCRETE);
+		h.setBlock(new BlockPos(2, 3, 6), Blocks.CONCRETE.pick(DyeColor.RED));
 		example(h, "camera");
 	}
 
 	/** Blocks placed by commands and structures used to be full of water. */
-	@GameTest(template = "empty")
+	@Test
 	public static void blocksAreDryByDefault(GameTestHelper h) {
 		for (Block b : BuiltInRegistries.BLOCK) {
 			if (BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("legion_peripherals") && !b.defaultBlockState().getFluidState().isEmpty())
-				throw new GameTestAssertException(b + " is waterlogged");
+				throw Computers.fail(h, b + " is waterlogged");
+		}
+		h.succeed();
+	}
+
+	/** The game only logs broken files. */
+	@Test
+	public static void everythingCanBeCraftedAndDropsItself(GameTestHelper h) {
+		Set<String> results = new HashSet<>();
+		for (var recipe : h.getLevel().getServer().getRecipeManager().getRecipes()) {
+			Identifier id = recipe.id().identifier();
+			if (id.getNamespace().equals("legion_peripherals"))results.add(id.getPath());
+		}
+		results.remove("redstone_relay"); // Belongs to ComputerCraft
+		Set<String> items = new HashSet<>();
+		for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
+			if (id.getNamespace().equals("legion_peripherals"))items.add(id.getPath());
+		}
+		if (!results.equals(items))throw Computers.fail(h, "Recipes: " + results + ", items: " + items);
+		for (Block b : BuiltInRegistries.BLOCK) {
+			if (!BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("legion_peripherals"))continue;
+			var drops = Block.getDrops(b.defaultBlockState(), h.getLevel(), h.absolutePos(BlockPos.ZERO), null, null, ItemStack.EMPTY);
+			if (drops.size() != 1 || !drops.get(0).is(b.asItem()))throw Computers.fail(h, b + " drops " + drops);
 		}
 		h.succeed();
 	}
@@ -499,36 +519,36 @@ public class PeripheralTests {
 			c.assertNotFailed();
 			Set<Integer> colors = new HashSet<>();
 			for (int i = 0; i < 6; i++) {
-				MonitorBlockEntity m = h.getBlockEntity(new BlockPos(4 + i % 3, 2 + i / 3, 4));
+				MonitorBlockEntity m = h.getBlockEntity(new BlockPos(4 + i % 3, 2 + i / 3, 4), MonitorBlockEntity.class);
 				for (int p : m.screen) colors.add(p);
 			}
-			if (colors.size() < 2)throw new GameTestAssertException(name + " did not draw anything");
+			if (colors.size() < 2)throw Computers.fail(h, name + " did not draw anything");
 			c.stopExample();
 			c.assertDone();
 		});
 	}
 
 	// #44
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleCube3d(GameTestHelper h) { example(h, "cube3d"); }
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleCubeTex(GameTestHelper h) { example(h, "cubeTex"); }
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleShapes(GameTestHelper h) { example(h, "shapes"); }
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleRoom3d(GameTestHelper h) { example(h, "room3d"); }
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleMouseLook(GameTestHelper h) { example(h, "mouseLook"); }
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleTermEmu(GameTestHelper h) { example(h, "termEmuTest"); }
+	@Test public static void exampleCube3d(GameTestHelper h) { example(h, "cube3d"); }
+	@Test public static void exampleCubeTex(GameTestHelper h) { example(h, "cubeTex"); }
+	@Test public static void exampleShapes(GameTestHelper h) { example(h, "shapes"); }
+	@Test public static void exampleRoom3d(GameTestHelper h) { example(h, "room3d"); }
+	@Test public static void exampleMouseLook(GameTestHelper h) { example(h, "mouseLook"); }
+	@Test public static void exampleTermEmu(GameTestHelper h) { example(h, "termEmuTest"); }
 
-	@GameTest(template = "empty", timeoutTicks = 1500)
+	@Test
 	public static void exampleCubeTexImg(GameTestHelper h) {
 		Computers c = run(h, Computers.example("cubeTexImg"));
 		h.succeedWhen(() -> {
 			c.assertDone();
-			if (!c.hasFile("image.png"))throw new GameTestAssertException("image.png was not saved");
+			if (!c.hasFile("image.png"))throw Computers.fail(h, "image.png was not saved");
 		});
 	}
 
 	private static void clickExample(GameTestHelper h, String name) {
 		Computers c = run(h, Computers.example(name));
 		// The top left pixel, the 3x3 rectangle around it used to crash gpuDraw
-		h.onEachTick(() -> h.<GPUBlockEntity>getBlockEntity(new BlockPos(3, 2, 4)).monitorClick(h.getBlockEntity(new BlockPos(4, 3, 4)), 0, 0, false));
+		h.onEachTick(() -> h.getBlockEntity(new BlockPos(3, 2, 4), GPUBlockEntity.class).monitorClick(h.getBlockEntity(new BlockPos(4, 3, 4), MonitorBlockEntity.class), 0, 0, false));
 		h.succeedWhen(() -> {
 			c.assertNotFailed();
 			assertPixel(h, new BlockPos(4, 3, 4), 1, 1, 0xFFFFFF);
@@ -537,6 +557,6 @@ public class PeripheralTests {
 		});
 	}
 
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleGpuDraw(GameTestHelper h) { clickExample(h, "gpuDraw"); }
-	@GameTest(template = "empty", timeoutTicks = 1500) public static void exampleGpuCursor(GameTestHelper h) { clickExample(h, "gpuCursor"); }
+	@Test public static void exampleGpuDraw(GameTestHelper h) { clickExample(h, "gpuDraw"); }
+	@Test public static void exampleGpuCursor(GameTestHelper h) { clickExample(h, "gpuCursor"); }
 }

@@ -1,12 +1,11 @@
 package com.scplegion.peripherals.network;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.DirectionalPayloadHandler;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -19,7 +18,7 @@ public class Network {
 	public static void register(RegisterPayloadHandlersEvent event) {
 		PayloadRegistrar registrar = event.registrar(PeripheralsMod.ID);
 
-		registrar.playBidirectional(DataPacket.ID, DataPacket.STREAM_CODEC, new DirectionalPayloadHandler<>(Network::handleDataClient, Network::handleDataServer));
+		registrar.playBidirectional(DataPacket.ID, DataPacket.STREAM_CODEC, Network::handleDataServer);
 	}
 
 	public static void handleDataServer(DataPacket packet, IPayloadContext context) {
@@ -31,16 +30,8 @@ public class Network {
 		});
 	}
 
-	public static void handleDataClient(DataPacket packet, IPayloadContext context) {
-		context.enqueueWork(() -> {
-			if(Minecraft.getInstance().screen instanceof IDataReceiver) {
-				((IDataReceiver)Minecraft.getInstance().screen).receive(packet.tag());
-			}
-		});
-	}
-
 	public static void sendToContainer(CompoundTag tag) {
-		PacketDistributor.sendToServer(new DataPacket(tag));
+		ClientPacketDistributor.sendToServer(new DataPacket(tag));
 	}
 
 	public static void sendTo(ServerPlayer pl, CompoundTag tag) {

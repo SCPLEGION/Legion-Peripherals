@@ -1,5 +1,6 @@
 package com.scplegion.peripherals.util;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -7,7 +8,9 @@ import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
+import org.lwjgl.stb.STBIWriteCallback;
 import org.lwjgl.stb.STBImage;
+import org.lwjgl.stb.STBImageWrite;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
@@ -24,12 +27,7 @@ public class NativeImageIO implements IImageIO {
 			Image i = new Image(ni.getWidth(), ni.getHeight());
 			for(int y = 0;y<ni.getHeight();y++) {
 				for(int x = 0;x<ni.getWidth();x++) {
-					int rgb = ni.getPixelRGBA(x, y);
-					int a = (rgb >> 24 & 255);
-					int b = (rgb >> 16 & 255);
-					int g = (rgb >> 8 & 255);
-					int r = (rgb & 255);
-					i.setRGB(x, y, (a << 24) | (r << 16) | (g << 8) | b);
+					i.setRGB(x, y, ni.getPixel(x, y));
 				}
 			}
 			return i;
@@ -57,7 +55,20 @@ public class NativeImageIO implements IImageIO {
 	@Override
 	public void write(Image img, OutputStream f) throws IOException {
 		try (NativeImage ni = createFromBufferedImage(img)) {
-			f.write(ni.asByteArray());
+			// The buffer is only valid inside of the callback
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			STBIWriteCallback writer = STBIWriteCallback.create((context, data, size) -> {
+				byte[] bytes = new byte[size];
+				STBIWriteCallback.getData(data, size).get(bytes);
+				out.writeBytes(bytes);
+			});
+			try {
+				if (STBImageWrite.nstbi_write_png_to_func(writer.address(), 0, ni.getWidth(), ni.getHeight(), 4, ni.pixels, 0) == 0)
+					throw new IOException("Could not write image");
+			} finally {
+				writer.free();
+			}
+			out.writeTo(f);
 		}
 	}
 
@@ -65,12 +76,7 @@ public class NativeImageIO implements IImageIO {
 		NativeImage ni = new NativeImage(texture.getWidth(), texture.getHeight(), false);
 		for(int y = 0;y<texture.getHeight();y++) {
 			for(int x = 0;x<texture.getWidth();x++) {
-				int rgb = texture.getRGB(x, y);
-				int a = (rgb >> 24 & 255);
-				int r = (rgb >> 16 & 255);
-				int g = (rgb >> 8 & 255);
-				int b = (rgb & 255);
-				ni.setPixelRGBA(x, y, (a << 24) | (b << 16) | (g << 8) | r);
+				ni.setPixel(x, y, texture.getRGB(x, y));
 			}
 		}
 		return ni;

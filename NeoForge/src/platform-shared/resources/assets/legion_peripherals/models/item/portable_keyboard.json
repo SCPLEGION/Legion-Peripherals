@@ -1,7 +1,0 @@
-{
-	"parent": "legion_peripherals:item/portable_keyboard_off",
-	"overrides": [
-		{ "predicate": { "legion_peripherals:portable_keyboard": 0 }, "model": "legion_peripherals:item/portable_keyboard_off" },
-        { "predicate": { "legion_peripherals:portable_keyboard": 1 }, "model": "legion_peripherals:item/portable_keyboard_on" }
-	]
-}

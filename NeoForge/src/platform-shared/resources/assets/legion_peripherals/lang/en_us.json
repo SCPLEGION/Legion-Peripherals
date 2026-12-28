@@ -39,7 +39,7 @@
 	"config.legion_peripherals.maxCameraResolution": "Maximum size of camera pictures",
 	"config.legion_peripherals.maxCameraDistance": "Maximum view distance of cameras",
 	
-	"key.categories.legion_peripherals": "Legion Peripherals",
+	"key.category.legion_peripherals.keys": "Legion Peripherals",
 	"key.legion_peripherals.mouse_lock": "Lock mouse (while a keyboard is open)",
 	
 	"tooltip.legion_peripherals.hold_shift_for_info": "Hold SHIFT for more info.",

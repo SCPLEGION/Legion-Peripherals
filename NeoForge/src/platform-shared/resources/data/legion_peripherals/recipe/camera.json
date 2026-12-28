@@ -1,25 +1,17 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "IrI",
-    "gcI",
-    "IrI"
-  ],
-  "key": {
-    "I": {
-      "tag": "c:ingots/iron"
-    },
-    "r": {
-      "tag": "c:dusts/redstone"
-    },
-    "g": {
-      "tag": "c:glass_panes"
-    },
-    "c": {
-      "item": "legion_peripherals:gpu_chip"
-    }
-  },
-  "result": {
-    "id": "legion_peripherals:camera"
-  }
+	"type": "minecraft:crafting_shaped",
+	"pattern": [
+		"IrI",
+		"gcI",
+		"IrI"
+	],
+	"key": {
+		"I": "#c:ingots/iron",
+		"r": "#c:dusts/redstone",
+		"g": "#c:glass_panes",
+		"c": "legion_peripherals:gpu_chip"
+	},
+	"result": {
+		"id": "legion_peripherals:camera"
+	}
 }

@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.scplegion.peripherals.client.KeyboardScreen;
 import com.scplegion.peripherals.client.Keys;
@@ -34,7 +34,7 @@ public class PeripheralsModClient implements ClientModInitializer {
 			}
 		});
 
-		ItemProperties.register(Content.portableKeyboard.get(), ResourceLocation.tryBuild(PeripheralsMod.ID, "portable_keyboard"), (stack, level, player, p_174643_) -> {
+		ItemProperties.register(Content.portableKeyboard.get(), Identifier.fromNamespaceAndPath(PeripheralsMod.ID, "portable_keyboard"), (stack, level, player, p_174643_) -> {
 			Boolean in = stack.get(Content.inUseComponent.get());
 			return in != null && in ? 1F : 0F;
 		});

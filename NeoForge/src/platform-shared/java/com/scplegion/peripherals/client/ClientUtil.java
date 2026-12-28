@@ -1,26 +1,26 @@
 package com.scplegion.peripherals.client;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
 public class ClientUtil {
 
-	public static void tooltip(String key, List<Component> tooltip, Object... args) {
+	public static void tooltip(String key, Consumer<Component> tooltip, Object... args) {
 		tooltip(key, true, tooltip, args);
 	}
 
-	public static void tooltip(String key, boolean addShift, List<Component> tooltip, Object... args) {
-		if(Screen.hasShiftDown()) {
+	public static void tooltip(String key, boolean addShift, Consumer<Component> tooltip, Object... args) {
+		if(Minecraft.getInstance().hasShiftDown()) {
 			String[] sp = I18n.get("tooltip.legion_peripherals." + key, args).split("\\\\");
 			for (int i = 0; i < sp.length; i++) {
-				tooltip.add(Component.literal(sp[i]));
+				tooltip.accept(Component.literal(sp[i]));
 			}
 		} else if(addShift) {
-			tooltip.add(Component.translatable("tooltip.legion_peripherals.hold_shift_for_info").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
+			tooltip.accept(Component.translatable("tooltip.legion_peripherals.hold_shift_for_info").withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
 		}
 	}
 }

@@ -1,11 +1,9 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-	{
-		"item": "computercraft:redstone_relay"
+	"type": "minecraft:crafting_shapeless",
+	"ingredients": [
+		"computercraft:redstone_relay"
+	],
+	"result": {
+		"id": "legion_peripherals:redstone_port"
 	}
-  ],
-  "result": {
-    "id": "legion_peripherals:redstone_port"
-  }
 }

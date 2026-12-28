@@ -1,0 +1,6 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "legion_peripherals:item/monitor"
+	}
+}

@@ -1,11 +1,11 @@
 package com.scplegion.peripherals.block.entity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import com.scplegion.peripherals.Config;
 import com.scplegion.peripherals.Content;
@@ -38,17 +38,17 @@ public class CameraBlockEntity extends AbstractPeripheralBlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, Provider provider) {
-		super.loadAdditional(tag, provider);
-		yaw = tag.getFloat("yaw");
-		pitch = tag.getFloat("pitch");
+	protected void loadAdditional(ValueInput in) {
+		super.loadAdditional(in);
+		yaw = in.getFloatOr("yaw", 0);
+		pitch = in.getFloatOr("pitch", 0);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, Provider provider) {
-		super.saveAdditional(tag, provider);
-		tag.putFloat("yaw", yaw);
-		tag.putFloat("pitch", pitch);
+	protected void saveAdditional(ValueOutput out) {
+		super.saveAdditional(out);
+		out.putFloat("yaw", yaw);
+		out.putFloat("pitch", pitch);
 	}
 
 	private Object[] render(CameraRenderer picture) {
@@ -83,7 +83,7 @@ public class CameraBlockEntity extends AbstractPeripheralBlockEntity {
 			if (!Double.isFinite(y) || !Double.isFinite(p))throw new LuaException("Bad arguments: expected finite numbers");
 			return new MainThreadTask(() -> {
 				yaw = (float) Mth.wrapDegrees(y);
-				pitch = (float) Mth.clamp(p, -90, 90);
+				pitch = (float) Math.clamp(p, -90, 90);
 				setChanged();
 				return new Object[0];
 			});

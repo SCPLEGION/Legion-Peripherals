@@ -11,7 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
@@ -39,7 +39,7 @@ public class Platform {
 		return item;
 	}
 
-	private static final ResourceKey<CreativeModeTab> ITEM_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.tryBuild(PeripheralsMod.ID, "tab"));
+	private static final ResourceKey<CreativeModeTab> ITEM_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(PeripheralsMod.ID, "tab"));
 
 	public static final CreativeModeTab MOD_TAB = FabricItemGroup.builder().title(Component.translatable("itemGroup.legion_peripherals.tab")).icon(() -> new ItemStack(Content.gpu.get())).displayItems((p, out) -> {
 		tabItems.forEach(out::accept);

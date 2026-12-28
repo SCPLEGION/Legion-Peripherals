@@ -3,7 +3,7 @@ package com.scplegion.peripherals.jade;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import dan200.computercraft.shared.peripheral.modem.wired.CableBlockEntity;
 import dan200.computercraft.shared.peripheral.modem.wired.WiredModemPeripheral;
@@ -18,7 +18,7 @@ public enum ModemProvider implements IBlockComponentProvider, IServerDataProvide
 	INSTANCE;
 
 	@Override
-	public ResourceLocation getUid() {
+	public Identifier getUid() {
 		return JadePlugin.MODEM_INFO;
 	}
 
@@ -36,7 +36,7 @@ public enum ModemProvider implements IBlockComponentProvider, IServerDataProvide
 	@Override
 	public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
 		if (accessor.getServerData().contains("pn")) {
-			String name = accessor.getServerData().getString("pn");
+			String name = accessor.getServerData().getStringOr("pn", "");
 			tooltip.add(Component.translatable("label.legion_peripherals.modem.name").append(Component.literal(" " + name).withStyle(ChatFormatting.YELLOW)));
 		}
 	}

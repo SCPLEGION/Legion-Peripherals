@@ -6,18 +6,23 @@ import java.util.List;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 
 import com.scplegion.peripherals.menu.KeyboardMenu;
 
 public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
+	public static final MenuScreens.ScreenConstructor<KeyboardMenu, KeyboardScreen> FACTORY = KeyboardScreen::new;
+
 	private final KeyboardMenu menu;
 	private KeyboardWidget keyHandler;
 
@@ -33,11 +38,9 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 
 	@Override
 	protected void init() {
-		this.minecraft.mouseHandler.grabMouse();
-		this.minecraft.screen = this;
-		KeyMapping.releaseAll();
-		super.init();
 		if (this.keyHandler != null)this.keyHandler.release();
+		grabMouse();
+		super.init();
 		this.keyHandler = this.addRenderableWidget(new KeyboardWidget(this));
 		this.setFocused(this.keyHandler);
 	}
@@ -53,9 +56,11 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 		return super.mouseScrolled(d, e, f, g);
 	}
 
-	@Override
-	public void mouseMoved(double x, double y) {
-		this.keyHandler.onMouseMoved(x, y);
+	/** The mouse turns the player while this screen is open. */
+	private void grabMouse() {
+		this.minecraft.mouseHandler.grabMouse(); // Closes the screen
+		this.minecraft.gui.screen = this;
+		KeyMapping.releaseAll();
 	}
 
 	/**
@@ -64,14 +69,12 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 	 */
 	void setMouseLocked(boolean locked) {
 		if (locked) {
-			long window = this.minecraft.getWindow().getWindow();
 			this.minecraft.mouseHandler.releaseMouse();
-			InputConstants.grabOrReleaseMouse(window, InputConstants.CURSOR_DISABLED, this.minecraft.mouseHandler.xpos(), this.minecraft.mouseHandler.ypos());
-			this.minecraft.mouseHandler.setIgnoreFirstMove();
+			Window window = this.minecraft.getWindow();
+			InputConstants.grabMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
 		} else {
-			this.minecraft.mouseHandler.grabMouse();
-			this.minecraft.screen = this;
-			KeyMapping.releaseAll();
+			grabMouse();
+			this.minecraft.onTextInputFocusChange(this.keyHandler, true); // Closing the screen has stopped it
 		}
 	}
 
@@ -82,21 +85,32 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 		super.onClose();
 	}
 
+	/** Also called when something else closes the screen, for example the death of the player. */
+	@Override
+	public void removed() {
+		if (this.keyHandler != null && this.keyHandler.isMouseLocked()) {
+			this.keyHandler.release();
+			Window window = this.minecraft.getWindow();
+			InputConstants.releaseMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
+		}
+		super.removed();
+	}
+
 	@Override
 	public boolean isPauseScreen() {
 		return false;
 	}
 
 	@Override
-	public final boolean keyPressed(int key, int scancode, int modifiers) {
-		return key == 258 && this.getFocused() != null && this.getFocused() == this.keyHandler
-				? this.getFocused().keyPressed(key, scancode, modifiers)
-						: super.keyPressed(key, scancode, modifiers);
+	public final boolean keyPressed(KeyEvent event) {
+		return event.key() == InputConstants.KEY_TAB && this.getFocused() != null && this.getFocused() == this.keyHandler
+				? this.getFocused().keyPressed(event)
+						: super.keyPressed(event);
 	}
 
 	@Override
-	public void render(GuiGraphics transform, int mouseX, int mouseY, float partialTicks) {
-		super.render(transform, mouseX, mouseY, partialTicks);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		Font font = this.minecraft.font;
 		List<FormattedCharSequence> lines = new ArrayList<>();
 		int w = (int) (this.width * 0.8D);
@@ -106,11 +120,11 @@ public class KeyboardScreen extends Screen implements MenuAccess<KeyboardMenu> {
 
 		for (Iterator<FormattedCharSequence> var8 = lines.iterator(); var8.hasNext(); y += 9) {
 			FormattedCharSequence line = var8.next();
-			transform.drawString(font, line, this.width / 2 - this.minecraft.font.width(line) / 2, y, 16777215, true);
+			graphics.text(font, line, this.width / 2 - this.minecraft.font.width(line) / 2, y, 0xFFFFFFFF, true);
 		}
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics p_283688_, int p_296369_, int p_296477_, float p_294317_) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
 	}
 }

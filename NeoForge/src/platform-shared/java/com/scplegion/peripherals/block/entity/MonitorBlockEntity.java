@@ -4,14 +4,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
 
 import com.scplegion.peripherals.Content;
 import com.scplegion.peripherals.math.Vec2i;
@@ -95,7 +95,7 @@ public class MonitorBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider p_323910_) {
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		CompoundTag tag = new CompoundTag();
 		tag.putIntArray("s", screen);
 		tag.putShort("w", (short) width);
@@ -108,13 +108,13 @@ public class MonitorBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag compoundTag, Provider p_338445_) {
-		super.loadAdditional(compoundTag, p_338445_);
-		if (compoundTag.contains("s")) {
-			screen = compoundTag.getIntArray("s");
-			width = compoundTag.getShort("w");
+	protected void loadAdditional(ValueInput in) {
+		super.loadAdditional(in);
+		in.getIntArray("s").ifPresent(s -> {
+			screen = s;
+			width = in.getShortOr("w", (short) 0);
 			if (clientCache != null)clientCache.invalidate();
-		}
+		});
 	}
 
 	@Override

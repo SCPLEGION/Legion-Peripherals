@@ -37,9 +37,9 @@ public class PeripheralsMod {
 		bus.addListener(this::setup);
 		bus.addListener(this::doClientStuff);
 		bus.addListener(this::enqueueIMC);
-		if (FMLEnvironment.dist == Dist.CLIENT)Client.preInit(mc, bus);
-		mc.registerConfig(ModConfig.Type.COMMON, Config.commonSpec);
-		mc.registerConfig(ModConfig.Type.SERVER, Config.serverSpec);
+		if (FMLEnvironment.getDist() == Dist.CLIENT)Client.preInit(mc, bus);
+		mc.registerConfig(ModConfig.Type.LOCAL, Config.commonSpec);
+		mc.registerConfig(ModConfig.Type.SYNCED, Config.serverSpec);
 		bus.register(ForgeConfig.class);
 		bus.register(Network.class);
 		bus.addListener(this::registerCapabilities);
@@ -48,7 +48,6 @@ public class PeripheralsMod {
 	}
 
 	private void doClientStuff(final FMLClientSetupEvent event) {
-		Client.setup();
 		ImageIO.handler = new NativeImageIO();
 	}
 

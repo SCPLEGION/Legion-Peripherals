@@ -1,21 +1,32 @@
 package com.scplegion.peripherals.client;
 
+import java.nio.FloatBuffer;
 import java.util.BitSet;
 
+import org.lwjgl.sdl.SDLKeycode;
+import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.system.MemoryStack;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.scplegion.peripherals.block.entity.MonitorBlockEntity;
 import com.scplegion.peripherals.cc.CCMonitor;
 import com.scplegion.peripherals.network.Network;
 
+import dan200.computercraft.client.gui.SDLInput;
 import dan200.computercraft.shared.peripheral.monitor.MonitorBlock;
 
 public class KeyboardWidget extends AbstractWidget {
@@ -27,7 +38,7 @@ public class KeyboardWidget extends AbstractWidget {
 	private final KeyboardScreen screen;
 	private MonitorHandler monHandler;
 	private boolean mouseLocked;
-	private double lastX = Double.NaN, lastY, moveX, moveY;
+	private float moveX, moveY;
 
 	public KeyboardWidget(KeyboardScreen screen) {
 		super(0, 0, 0, 0, Component.empty());
@@ -35,79 +46,74 @@ public class KeyboardWidget extends AbstractWidget {
 	}
 
 	@Override
-	public boolean charTyped(char ch, int modifiers) {
+	public boolean charTyped(CharacterEvent event) {
+		int ch = event.codepoint();
 		if (ch >= ' ' && ch <= '~' || ch >= 160 && ch <= 255) {
-			charType(ch);
+			charType((char) ch);
 		}
 
 		return true;
 	}
 
 	@Override
-	public boolean keyPressed(int key, int scancode, int modifiers) {
-		if (key == 256) {
+	public boolean keyPressed(KeyEvent event) {
+		if (event.key() == InputConstants.KEY_ESCAPE) {
 			return false;
-		} else if (Keys.MOUSE_LOCK.matches(key, scancode)) {
+		} else if (Keys.MOUSE_LOCK.matches(event)) {
 			setMouseLocked(!mouseLocked);
 			return true;
-		} else {
-			if ((modifiers & 2) != 0) {
-				switch (key) {
-				case 82 :
-					if (this.rebootTimer < 0.0F) {
-						this.rebootTimer = 0.0F;
-					}
-
-					return true;
-				case 83 :
-					if (this.shutdownTimer < 0.0F) {
-						this.shutdownTimer = 0.0F;
-					}
-
-					return true;
-				case 84 :
-					if (this.terminateTimer < 0.0F) {
-						this.terminateTimer = 0.0F;
-					}
-
-					return true;
-				case 85 :
-				default :
-					break;
-				case 86 :
-					String clipboard = mc.keyboardHandler.getClipboard();
-					if (clipboard != null) {
-						int newLineIndex1 = clipboard.indexOf("\r");
-						int newLineIndex2 = clipboard.indexOf("\n");
-						if (newLineIndex1 >= 0 && newLineIndex2 >= 0) {
-							clipboard = clipboard.substring(0, Math.min(newLineIndex1, newLineIndex2));
-						} else if (newLineIndex1 >= 0) {
-							clipboard = clipboard.substring(0, newLineIndex1);
-						} else if (newLineIndex2 >= 0) {
-							clipboard = clipboard.substring(0, newLineIndex2);
-						}
-
-						clipboard = StringUtil.filterText(clipboard);
-						if (!clipboard.isEmpty()) {
-							if (clipboard.length() > 512) {
-								clipboard = clipboard.substring(0, 512);
-							}
-
-							pasteContent(clipboard);
-						}
-
-						return true;
-					}
-				}
-			}
-
-			if (key >= 0 && this.terminateTimer < 0.0F && this.rebootTimer < 0.0F && this.shutdownTimer < 0.0F) {
-				boolean repeat = this.keysDown.get(key);
-				this.keysDown.set(key);
-				keyDown(key, repeat);
-			}
-
+		} else if (event.isPaste()) {
+			paste();
 			return true;
+		}
+
+		if ((event.modifiers() & InputConstants.MOD_CONTROL) != 0) {
+			switch (event.shortcutKey()) {
+			case SDLKeycode.SDLK_R:
+				if (this.rebootTimer < 0.0F)this.rebootTimer = 0.0F;
+				return true;
+			case SDLKeycode.SDLK_S:
+				if (this.shutdownTimer < 0.0F)this.shutdownTimer = 0.0F;
+				return true;
+			case SDLKeycode.SDLK_T:
+				if (this.terminateTimer < 0.0F)this.terminateTimer = 0.0F;
+				return true;
+			default:
+				break;
+			}
+		}
+
+		int key = SDLInput.getKey(event); // The computers know the old key codes
+		if (key >= 0 && this.terminateTimer < 0.0F && this.rebootTimer < 0.0F && this.shutdownTimer < 0.0F) {
+			boolean repeat = this.keysDown.get(key);
+			this.keysDown.set(key);
+			keyDown(key, repeat);
+		}
+
+		return true;
+	}
+
+	private void paste() {
+		String clipboard = mc.keyboardHandler.getClipboard();
+		if (clipboard != null) {
+			int newLineIndex1 = clipboard.indexOf("\r");
+			int newLineIndex2 = clipboard.indexOf("\n");
+			if (newLineIndex1 >= 0 && newLineIndex2 >= 0) {
+				clipboard = clipboard.substring(0, Math.min(newLineIndex1, newLineIndex2));
+			} else if (newLineIndex1 >= 0) {
+				clipboard = clipboard.substring(0, newLineIndex1);
+			} else if (newLineIndex2 >= 0) {
+				clipboard = clipboard.substring(0, newLineIndex2);
+			}
+
+			clipboard = StringUtil.filterText(clipboard);
+			if (!clipboard.isEmpty()) {
+				if (clipboard.length() > 512) {
+					clipboard = clipboard.substring(0, 512);
+				}
+
+				pasteContent(clipboard);
+			}
 		}
 	}
 
@@ -148,25 +154,19 @@ public class KeyboardWidget extends AbstractWidget {
 	}
 
 	@Override
-	public boolean keyReleased(int key, int scancode, int modifiers) {
+	public boolean keyReleased(KeyEvent event) {
+		int key = SDLInput.getKey(event);
 		if (key >= 0 && this.keysDown.get(key)) {
 			this.keysDown.set(key, false);
 			keyUp(key);
 		}
 
-		switch (key) {
-		case 82 :
-			this.rebootTimer = -1.0F;
-			break;
-		case 83 :
-			this.shutdownTimer = -1.0F;
-			break;
-		case 84 :
-			this.terminateTimer = -1.0F;
-			break;
-		case 341 :
-		case 345 :
-			this.terminateTimer = this.rebootTimer = this.shutdownTimer = -1.0F;
+		switch (event.shortcutKey()) {
+		case SDLKeycode.SDLK_R -> this.rebootTimer = -1.0F;
+		case SDLKeycode.SDLK_S -> this.shutdownTimer = -1.0F;
+		case SDLKeycode.SDLK_T -> this.terminateTimer = -1.0F;
+		case SDLKeycode.SDLK_LCTRL, SDLKeycode.SDLK_RCTRL -> this.terminateTimer = this.rebootTimer = this.shutdownTimer = -1.0F;
+		default -> {}
 		}
 
 		return true;
@@ -175,36 +175,36 @@ public class KeyboardWidget extends AbstractWidget {
 	private void setMouseLocked(boolean locked) {
 		if (mouseLocked == locked)return;
 		mouseLocked = locked;
-		lastX = Double.NaN;
-		moveX = moveY = 0;
 		if (monHandler != null) {
 			monHandler.onOffScreen();
 			monHandler = null;
 		}
 		screen.setMouseLocked(locked);
+		readMouse();
+		moveX = moveY = 0; // Only what comes from now on
 		CompoundTag tag = new CompoundTag();
 		tag.putString("action", "mouseLock");
 		tag.putBoolean("v", locked);
 		Network.sendToContainer(tag);
 	}
 
-	public void onMouseMoved(double x, double y) {
-		if (!mouseLocked)return;
-		if (!Double.isNaN(lastX)) {
-			moveX += x - lastX;
-			moveY += y - lastY;
+	/** Adds the movement since the last call, the position in the game stops at the edges of the window. */
+	private void readMouse() {
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			FloatBuffer x = stack.mallocFloat(1), y = stack.mallocFloat(1);
+			SDLMouse.SDL_GetRelativeMouseState(x, y);
+			moveX += x.get(0);
+			moveY += y.get(0);
 		}
-		lastX = x;
-		lastY = y;
 	}
 
 	private void sendMouseMove() {
-		double scale = mc.getWindow().getScreenWidth() / (double) mc.getWindow().getGuiScaledWidth();
-		int x = (int) Math.round(moveX * scale);
-		int y = (int) Math.round(moveY * scale);
+		readMouse();
+		int x = Math.round(moveX);
+		int y = Math.round(moveY);
 		if (x == 0 && y == 0)return;
-		moveX -= x / scale;
-		moveY -= y / scale;
+		moveX -= x;
+		moveY -= y;
 		CompoundTag tag = new CompoundTag();
 		tag.putString("action", "mouseMove");
 		tag.putInt("x", x);
@@ -237,7 +237,7 @@ public class KeyboardWidget extends AbstractWidget {
 	}
 
 	@Override
-	public void renderWidget(GuiGraphics p_93657_, int p_93658_, int p_93659_, float p_93660_) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		if (mouseLocked)return;
 		BlockHitResult lookingAt = (BlockHitResult) mc.player.pick(32, 0f, true);
 		BlockState state = mc.level.getBlockState(lookingAt.getBlockPos());
@@ -257,22 +257,30 @@ public class KeyboardWidget extends AbstractWidget {
 		}
 	}
 
+	/** 1: left, 2: right, 3: middle, then the others */
+	private static int getButton(MouseButtonEvent event) {
+		int button = SDLInput.getButton(event);
+		return button > 0 ? button : event.button();
+	}
+
 	@Override
-	public boolean mouseClicked(double p_93641_, double p_93642_, int button) {
-		if (mouseLocked)sendMouse("mouseClick", button + 1);
-		else if (monHandler != null)monHandler.mouseClick(button + 1);
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		int button = getButton(event);
+		if (mouseLocked)sendMouse("mouseClick", button);
+		else if (monHandler != null)monHandler.mouseClick(button);
 		return true;
 	}
 
 	@Override
-	public boolean mouseReleased(double p_93684_, double p_93685_, int button) {
-		if (mouseLocked)sendMouse("mouseUp", button + 1);
-		else if (monHandler != null)monHandler.mouseRelease(button + 1);
+	public boolean mouseReleased(MouseButtonEvent event) {
+		int button = getButton(event);
+		if (mouseLocked)sendMouse("mouseUp", button);
+		else if (monHandler != null)monHandler.mouseRelease(button);
 		return true;
 	}
 
 	@Override
-	public boolean mouseDragged(double p_93645_, double p_93646_, int button, double p_93648_, double p_93649_) {
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		return true;
 	}
 
@@ -291,9 +299,11 @@ public class KeyboardWidget extends AbstractWidget {
 
 	@Override
 	public void setFocused(boolean focused) {
-		if (!focused) {
-			//release();
-		}
+		if (focused)mc.onTextInputFocusChange(this, true);
+	}
+
+	public boolean isMouseLocked() {
+		return mouseLocked;
 	}
 
 	public void release() {

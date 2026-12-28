@@ -1,15 +1,11 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-  	{
-  		"item": "computercraft:wireless_modem_normal"
-  	},
-  	{
-  		"tag": "minecraft:buttons"
-  	}
-  ],
-  "result": {
-    "id": "legion_peripherals:keyboard_dongle",
-    "count": 1
-  }
+	"type": "minecraft:crafting_shapeless",
+	"ingredients": [
+		"computercraft:wireless_modem_normal",
+		"#minecraft:buttons"
+	],
+	"result": {
+		"id": "legion_peripherals:keyboard_dongle",
+		"count": 1
+	}
 }
