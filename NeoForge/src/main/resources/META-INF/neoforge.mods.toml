@@ -50,7 +50,7 @@ High resolution monitors, a 2D/3D GPU, keyboards and more for CC: Tweaked. Fork 
 [[dependencies.legion_peripherals]]
     modId="minecraft"
     type="required"
-    versionRange="[1.21,)"
+    versionRange="[1.21,1.21.2)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.legion_peripherals]]
