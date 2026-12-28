@@ -23,13 +23,23 @@ public class LuaByteBuffer extends ReferenceableLuaObject implements VRAMObject 
 	public LuaByteBuffer(VRAM mngr, int initSize) throws LuaException {
 		super(mngr.getRefMngr());
 		this.mngr = mngr;
-		mngr.allocEx(this, initSize);
+		if (initSize < 1)throw new LuaException("Invalid buffer size");
+		mngr.checkSizeEx(initSize);
 		buf = new byte[initSize];
+		mngr.alloc(this);
 	}
 
 	@Override
 	public long getSize() {
-		return buf.length;
+		byte[] b = buf;
+		return b == null ? 0 : b.length;
+	}
+
+	@Override
+	public boolean release() {
+		if (buf != null)mngr.getRefMngr().remove(this);
+		buf = null;
+		return true;
 	}
 
 	@LuaMethod
@@ -91,9 +101,8 @@ public class LuaByteBuffer extends ReferenceableLuaObject implements VRAMObject 
 	@LuaMethod
 	public void free() throws LuaException {
 		if(buf == null)return;
-		mngr.getRefMngr().remove(this);
+		release();
 		mngr.free(this);
-		buf = null;
 	}
 
 	public void write(byte b[], int off, int len) {

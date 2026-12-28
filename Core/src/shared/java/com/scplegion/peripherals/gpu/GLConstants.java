@@ -1,5 +1,7 @@
 package com.scplegion.peripherals.gpu;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +26,12 @@ public class GLConstants {
 	GL_TEXTURE_2D              = 0xDE1
 	;
 
+	@Const
+	public static final int
+	GL_BLEND                   = 0xBE2
+	;
+
+	@Retention(RetentionPolicy.RUNTIME)
 	public static @interface Const {}
 
 	public static final Object[] ALL_CONST = create();

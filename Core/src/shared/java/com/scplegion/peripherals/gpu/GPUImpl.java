@@ -37,7 +37,7 @@ public class GPUImpl extends BaseGPU {
 
 		try {
 			Vec2i size = ImageIO.getSize(str.get());
-			ctx.getVRam().checkSizeEx(size.x * size.y * 4);
+			ctx.getVRam().checkSizeEx(size.x * (long) size.y * 4);
 			Image im = ImageIO.read(str.get());
 			LuaImage i = new LuaImage(ctx.getVRam(), im);
 			ctx.getVRam().alloc(i);
@@ -51,9 +51,10 @@ public class GPUImpl extends BaseGPU {
 	public Object[] imageFromBuffer(Object[] a) throws LuaException {
 		int w = ParamCheck.getInt(a, 0);
 		int[] d = ParamCheck.uints(a, 1).toArray();
+		if (w < 1 || d.length < w) throw new LuaException("Invalid image size");
 		Image im = new Image(d, w);
 		LuaImage i = new LuaImage(ctx.getVRam(), im);
-		ctx.getVRam().allocEx(i, d.length * 4);
+		ctx.getVRam().allocEx(i, d.length * 4L);
 		return new Object[] {i};
 	}
 
@@ -64,7 +65,7 @@ public class GPUImpl extends BaseGPU {
 			int h = ParamCheck.getInt(a, 1);
 			if (w < 0 || h < 0)
 				throw new LuaException("Image size out of bounds");
-			ctx.getVRam().checkSizeEx(w * h * 4);
+			ctx.getVRam().checkSizeEx(w * (long) h * 4);
 			LuaImage i = new LuaImage(ctx.getVRam(), new Image(w, h));
 			ctx.getVRam().alloc(i);
 			return new Object[] {i};
@@ -88,7 +89,7 @@ public class GPUImpl extends BaseGPU {
 
 		@Override
 		public int read() throws IOException {
-			return i >= d.length ? -1 : d[i++];
+			return i >= d.length ? -1 : d[i++] & 0xFF;
 		}
 	}
 
@@ -100,5 +101,11 @@ public class GPUImpl extends BaseGPU {
 	@LuaMethod
 	public double getMaxMemory() {
 		return ctx.getVRam().getMaxMemory();
+	}
+
+	/** Frees every image, buffer, texture and window, only the screen stays allocated. */
+	@LuaMethod
+	public void clearVRAM() {
+		ctx.getVRam().clear();
 	}
 }

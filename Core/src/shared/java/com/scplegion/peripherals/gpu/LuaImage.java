@@ -56,7 +56,13 @@ public class LuaImage extends ReferenceableLuaObject implements GPUContext, VRAM
 	@Override
 	public void set(int x, int y, int c) {
 		if (image == null)throw new LuaException("Error: Use after free");
+		if (x < 0 || y < 0 || x >= image.getWidth() || y >= image.getHeight())throw new LuaException("Out of boundary");
 		image.setRGB(x, y, c);
+	}
+
+	@Override
+	public int get(int x, int y) {
+		return getImage().getRGB(x, y);
 	}
 
 	@Override
@@ -75,7 +81,15 @@ public class LuaImage extends ReferenceableLuaObject implements GPUContext, VRAM
 
 	@Override
 	public long getSize() {
-		return getWidth() * getHeight() * 4;
+		Image i = image;
+		return i == null ? 0 : i.getWidth() * (long) i.getHeight() * 4;
+	}
+
+	@Override
+	public boolean release() {
+		if (image != null)vram.getRefMngr().remove(this);
+		image = null;
+		return true;
 	}
 
 	public Image getImage() throws LuaException {
@@ -86,9 +100,8 @@ public class LuaImage extends ReferenceableLuaObject implements GPUContext, VRAM
 	@LuaMethod
 	public void free() throws LuaException {
 		if (image == null)return;
-		vram.getRefMngr().remove(this);
+		release();
 		vram.free(this);
-		image = null;
 	}
 
 	@LuaMethod

@@ -35,7 +35,7 @@ public class TextureManager {
 	public int sample(double u, double v, Triangle tri, double r, double g, double b, double a) {
 		Object id = tri.uniforms[Uniform.TEXTURE.ordinal()];
 		TextureManager.Texture tx = id == null ? null : textureMap.get((int) id);
-		if (tx == null || !texEnabled) {
+		if (tx == null || tx.pixels == null) {
 			int ri = (int) (r * 0xff) & 0xff;
 			int gi = (int) (g * 0xff) & 0xff;
 			int bi = (int) (b * 0xff) & 0xff;
@@ -69,7 +69,9 @@ public class TextureManager {
 		if (a.length == 0) throw new LuaException("Too few arguments: number texture ids...");
 		ParamCheck.ints(a, 0).forEach(t -> {
 			Texture tx = textureMap.remove(t);
-			if (tx != null)vram.free(tx);
+			if (tx == null)return;
+			vram.free(tx);
+			if (tx == boundTexture)boundTexture = null;
 		});
 	}
 
@@ -90,10 +92,16 @@ public class TextureManager {
 		} else {
 			int w = ParamCheck.getInt(a, 0);
 			int[] d = ParamCheck.uints(a, 1).toArray();
-			int h = d.length / w;
-			vram.reallocEx(boundTexture, w * h * 4);
+			if (w < 1 || d.length < w) throw new LuaException("Invalid image size");
+			vram.reallocEx(boundTexture, d.length * 4L);
 			boundTexture.pixels = new Image(d, w);
 		}
+	}
+
+	public void clear() {
+		textureMap.values().forEach(vram::free);
+		textureMap.clear();
+		boundTexture = null;
 	}
 
 	public int getTextureID() {
@@ -115,7 +123,14 @@ public class TextureManager {
 
 		@Override
 		public long getSize() {
-			return pixels != null ? pixels.getWidth() * pixels.getHeight() * 4 : 1;
+			Image p = pixels;
+			return p != null ? p.getWidth() * (long) p.getHeight() * 4 : 1;
+		}
+
+		@Override
+		public boolean release() {
+			pixels = null;
+			return true;
 		}
 	}
 }

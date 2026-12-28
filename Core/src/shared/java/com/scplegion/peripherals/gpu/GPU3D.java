@@ -8,7 +8,6 @@ import java.util.Stack;
 import com.scplegion.peripherals.api.LuaException;
 import com.scplegion.peripherals.api.LuaMethod;
 import com.scplegion.peripherals.api.TMLuaObject;
-import com.scplegion.peripherals.gpu.BaseGPU.GPUContext;
 import com.scplegion.peripherals.gpu.VRAM.VRAMObject;
 import com.scplegion.peripherals.math.Matrix4d;
 import com.scplegion.peripherals.math.Vec2d;
@@ -22,16 +21,20 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 	protected Matrix4d mat = new Matrix4d().identity();
 	protected Matrix4d proj = new Matrix4d();
 	protected Stack<Matrix4d> mstack = new Stack<>();
-	protected GPUContext ctx;
+	protected WindowGPUContext ctx;
+	protected final BaseGPU parent;
 	protected List<Triangle> triangles = new ArrayList<>();
 	protected Vec3d nearPlane;
 	protected Vec3d camera = new Vec3d();
-	protected Vec3d directionalLight = new Vec3d();
+	/** null: no lighting, everything is drawn at full brightness */
+	protected Vec3d directionalLight;
+	protected boolean blend;
 	protected Vec4d color = new Vec4d(1, 1, 1, 1);
 	protected float[] depthBuffer;
 
-	public GPU3D(GPUContext ctx) {
+	public GPU3D(WindowGPUContext ctx, BaseGPU parent) {
 		this.ctx = ctx;
+		this.parent = parent;
 		this.tm = new TextureManager(ctx.getVRam());
 		ctx.getVRam().alloc(this);
 	}
@@ -55,46 +58,40 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 	@LuaMethod
 	public void glDirLight(Object[] a) throws LuaException {
 		if (a.length < 3) throw new LuaException("Too few arguments, expected: number x, number y, number z");
-		directionalLight.x = ParamCheck.getDouble(a, 0);
-		directionalLight.y = ParamCheck.getDouble(a, 1);
-		directionalLight.z = ParamCheck.getDouble(a, 2);
-		directionalLight = mat.mul(directionalLight);
-		directionalLight.normalize();
+		Vec3d dir = new Vec3d(ParamCheck.getDouble(a, 0), ParamCheck.getDouble(a, 1), ParamCheck.getDouble(a, 2));
+		if (dir.x == 0 && dir.y == 0 && dir.z == 0) directionalLight = null;
+		else directionalLight = mat.mul(dir).normalize();
 	}
 
 	@LuaMethod
 	public void render() throws LuaException {
+		if (ctx.isReleased()) throw new LuaException("Error: Use after free");
 		int W = ctx.getWidth();
 		int H = ctx.getHeight();
-		//System.out.println("3D: " + W + "x" + H);
+		if (nearPlane == null) throw new LuaException("glFrustum has to be called before rendering");
 		if (depthBuffer == null || depthBuffer.length != W * H) {
-			ctx.getVRam().reallocEx(this, W * H * 4 + 1024);
+			ctx.getVRam().reallocEx(this, W * (long) H * 4 + 1024);
 			depthBuffer = new float[W * H];
 		}
 		List<Triangle> tris = new ArrayList<>();
 		for (Triangle tri : triangles) {
-			double light = 1;
-			if (true) {
-				Vec3d normal = tri.normal();
+			Vec3d normal = tri.normal();
 
-				double normalDot = normal.x * (tri.vert[0][Triangle.POS_DATA].x - camera.x)
-						+ normal.y * (tri.vert[0][Triangle.POS_DATA].y - camera.y)
-						+ normal.z * (tri.vert[0][Triangle.POS_DATA].z - camera.z);
+			double normalDot = normal.x * (tri.vert[0][Triangle.POS_DATA].x - camera.x)
+					+ normal.y * (tri.vert[0][Triangle.POS_DATA].y - camera.y)
+					+ normal.z * (tri.vert[0][Triangle.POS_DATA].z - camera.z);
 
-				if (normalDot > 0) continue;
-				if (true) {
-					light = normal.dotProduct(directionalLight);
-				}
-				// Vertex Layer
-			}
+			if (normalDot > 0) continue;
+			double light = directionalLight == null ? 1 : normal.dotProduct(directionalLight);
+			// Vertex Layer
 			Triangle dup = new Triangle(tri);
 			List<Triangle> clipped = dup.triangleClipAgainstPlane(nearPlane, new Vec3d(0, 0, 1));
 
 			for (Triangle ctri : clipped) {
 				Triangle nt = new Triangle(ctri);
 
-				for (int i = 0; i < tri.vert.length; i++) {
-					Vec4d vec3d = tri.vert[i][Triangle.POS_DATA];
+				for (int i = 0; i < ctri.vert.length; i++) {
+					Vec4d vec3d = ctri.vert[i][Triangle.POS_DATA];
 					Vec4d a = new Vec4d();
 					proj.mul(vec3d, a);
 					Vec4d uv = ctri.vert[i][Triangle.TEX_DATA];
@@ -113,7 +110,9 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 					a.x *= 0.5 * W;
 					a.y *= 0.5 * H;
 					nt.vert[i][Triangle.POS_DATA] = a;
-					Vec4d c = ctri.vert[i][Triangle.COLOR_DATA].mulI(light);
+					Vec4d ci = ctri.vert[i][Triangle.COLOR_DATA];
+					Vec4d c = ci.mulI(light);
+					c.w = ci.w; // The light does not change the opacity
 					c.clip(0, 1);
 					nt.vert[i][Triangle.COLOR_DATA] = c;
 					nt.vert[i][Triangle.TEX_DATA] = nuv;
@@ -150,7 +149,7 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 	public void glBegin(Object[] a) throws LuaException {
 		if (buildingTri != null) throw new LuaException("Already building");
 		int id = ParamCheck.optionalInt(a, 0, GLConstants.GL_TRIANGLES);
-		buildingTri = TriBuilder.builder(id, triangles, () -> mat, tm::getTextureID);
+		buildingTri = TriBuilder.builder(id, triangles, () -> mat, tm::getTextureID, () -> blend);
 	}
 
 	@LuaMethod
@@ -201,7 +200,7 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 
 	@LuaMethod
 	public void glPopMatrix() throws LuaException {
-		if (mstack.peek() == null) throw new LuaException("no element in stack");
+		if (mstack.isEmpty()) throw new LuaException("no element in stack");
 		mat = mstack.pop();
 	}
 
@@ -261,7 +260,39 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 
 	@Override
 	public long getSize() {
-		return (depthBuffer != null ? depthBuffer.length * 4 : 0) + 1024;
+		float[] d = depthBuffer;
+		return (d != null ? d.length * 4L : 0) + 1024;
+	}
+
+	@Override
+	public boolean release() {
+		depthBuffer = null;
+		triangles.clear();
+		return true;
+	}
+
+	/** Frees the window with its depth buffer and textures. */
+	@LuaMethod
+	public void free() {
+		release();
+		tm.clear();
+		ctx.free();
+		ctx.getVRam().free(this);
+	}
+
+	@LuaMethod
+	public Object getParentWindow() {
+		return parent;
+	}
+
+	/** Writes a pixel that passed the depth test. */
+	void fragment(int x, int y, double depth, int color, Triangle tri) {
+		if ((boolean) tri.uniforms[Uniform.BLEND.ordinal()]) {
+			if (color >>> 24 == 0) return; // Fully transparent parts must not hide the things behind them
+			color = Blending.over(color, ctx.get(x, y));
+		}
+		ctx.set(x, y, color);
+		depthBuffer[y * ctx.getWidth() + x] = (float) depth;
 	}
 
 	@LuaMethod
@@ -269,8 +300,9 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 		int mode = ParamCheck.getInt(a, 0);
 		switch (mode) {
 		case GLConstants.GL_TEXTURE_2D -> tm.setTexEnabled(true);
+		case GLConstants.GL_BLEND -> blend = true;
 		default ->
-		throw new LuaException("Bad argument #1: unknown GL state" + mode);
+		throw new LuaException("Bad argument #1: unknown GL state " + mode);
 		}
 	}
 
@@ -279,8 +311,9 @@ public class GPU3D extends TMLuaObject implements VRAMObject {
 		int mode = ParamCheck.getInt(a, 0);
 		switch (mode) {
 		case GLConstants.GL_TEXTURE_2D -> tm.setTexEnabled(false);
+		case GLConstants.GL_BLEND -> blend = false;
 		default ->
-		throw new LuaException("Bad argument #1: unknown GL state" + mode);
+		throw new LuaException("Bad argument #1: unknown GL state " + mode);
 		}
 	}
 

@@ -1,22 +1,29 @@
 package com.scplegion.peripherals.gpu;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.LongSupplier;
 
 import com.scplegion.peripherals.api.LuaException;
 import com.scplegion.peripherals.gpu.font.Font.CustomFont;
 import com.scplegion.peripherals.util.ReferenceManager;
 
 public class VRAM {
-	private final long maxMemory;
+	private final LongSupplier maxMemory;
 	private Map<String, CustomFont> internalFonts = new HashMap<>();
 	private Set<VRAMObject> objects = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 	private ReferenceManager refMngr = new ReferenceManager();
 
 	public VRAM(long maxMemory) {
+		this(() -> maxMemory);
+	}
+
+	public VRAM(LongSupplier maxMemory) {
 		this.maxMemory = maxMemory;
 	}
 
@@ -26,6 +33,15 @@ public class VRAM {
 
 	public static interface VRAMObject {
 		long getSize();
+
+		/**
+		 * Drops the memory held by this object, using it afterwards is an error.
+		 *
+		 * @return false if the object has to stay allocated
+		 */
+		default boolean release() {
+			return false;
+		}
 	}
 
 	public void alloc(VRAMObject o) {
@@ -33,16 +49,16 @@ public class VRAM {
 	}
 
 	public long getUsedMemory() {
-		return objects.stream().mapToLong(VRAMObject::getSize).sum();
+		return getUsedMemory(null);
 	}
 
 	public long getMaxMemory() {
-		return maxMemory;
+		return maxMemory.getAsLong();
 	}
 
 	public boolean checkSize(long size) {
 		long all = getUsedMemory();
-		return all + size <= maxMemory;
+		return size >= 0 && all + size <= getMaxMemory();
 	}
 
 	public void checkSizeEx(long size) throws LuaException {
@@ -62,8 +78,8 @@ public class VRAM {
 	}
 
 	public boolean realloc(VRAMObject o, long size) {
-		long all = objects.stream().filter(e -> e != o).mapToLong(VRAMObject::getSize).sum();
-		return all + size <= maxMemory;
+		long all = getUsedMemory(o);
+		return size >= 0 && all + size <= getMaxMemory();
 	}
 
 	public void reallocEx(VRAMObject o, long size) throws LuaException {
@@ -72,6 +88,29 @@ public class VRAM {
 
 	public void free(VRAMObject o) {
 		objects.remove(o);
+	}
+
+	/**
+	 * Releases everything except the objects that can not be released, like the screen of the GPU.
+	 */
+	public void clear() {
+		List<VRAMObject> all;
+		synchronized (objects) {
+			all = new ArrayList<>(objects);
+		}
+		for (VRAMObject o : all) {
+			if (o.release())objects.remove(o);
+		}
+	}
+
+	private long getUsedMemory(VRAMObject except) {
+		synchronized (objects) { // Multiple computers can use the same GPU at once
+			long sum = 0;
+			for (VRAMObject o : objects) {
+				if (o != except)sum += o.getSize();
+			}
+			return sum;
+		}
 	}
 
 	public ReferenceManager getRefMngr() {

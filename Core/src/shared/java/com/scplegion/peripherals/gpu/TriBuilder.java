@@ -1,6 +1,7 @@
 package com.scplegion.peripherals.gpu;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -16,10 +17,10 @@ public interface TriBuilder {
 	public void setColor(Vec4d color);
 	public void finish() throws LuaException;
 
-	static TriBuilder builder(int mode, List<Triangle> list, Supplier<Matrix4d> mm, IntSupplier boundTexID) throws LuaException {
+	static TriBuilder builder(int mode, List<Triangle> list, Supplier<Matrix4d> mm, IntSupplier boundTexID, BooleanSupplier blend) throws LuaException {
 		switch (mode) {
 		case GLConstants.GL_TRIANGLES:
-			return new Default(list, mm, boundTexID);
+			return new Default(list, mm, boundTexID, blend);
 	
 		default:
 			throw new LuaException("Unknown build mode: " + mode);
@@ -30,11 +31,13 @@ public interface TriBuilder {
 		private List<Triangle> list;
 		private Supplier<Matrix4d> mm;
 		private IntSupplier boundTexID;
+		private BooleanSupplier blend;
 
-		public Default(List<Triangle> list, Supplier<Matrix4d> mm, IntSupplier boundTexID) {
+		public Default(List<Triangle> list, Supplier<Matrix4d> mm, IntSupplier boundTexID, BooleanSupplier blend) {
 			this.list = list;
 			this.mm = mm;
 			this.boundTexID = boundTexID;
+			this.blend = blend;
 		}
 
 		private int p = -1;
@@ -60,12 +63,13 @@ public interface TriBuilder {
 
 		@Override
 		public void finish() throws LuaException {
-			if(p != -1 && p != 2)throw new LuaException("Incomplete triangle");
+			if(p == -1)return;
+			if(p != 2)throw new LuaException("Incomplete triangle");
 			buildTri();
 		}
 
 		private void buildTri(){
-			list.add(new Triangle(v, c, t, boundTexID.getAsInt()));
+			list.add(new Triangle(v, c, t, boundTexID.getAsInt(), blend.getAsBoolean()));
 			v = new Vec3d[3];
 			c = new Vec4d[3];
 			t = new Vec2d[3];

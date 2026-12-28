@@ -43,7 +43,7 @@ public class Triangle {
 		uniforms = Arrays.copyOf(tri.uniforms, tri.uniforms.length);
 	}
 
-	public Triangle(Vec3d[] vecs, Vec4d[] color, Vec2d[] uv, int texID) {
+	public Triangle(Vec3d[] vecs, Vec4d[] color, Vec2d[] uv, int texID, boolean blend) {
 		this();
 		for (int i = 0; i < 3; i++) {
 			vert[i][POS_DATA] = new Vec4d(vecs[i], 1);
@@ -51,6 +51,7 @@ public class Triangle {
 			vert[i][TEX_DATA] = new Vec4d(uv[i].x, uv[i].y, 0, 0);
 		}
 		uniforms[Uniform.TEXTURE.ordinal()] = texID;
+		uniforms[Uniform.BLEND.ordinal()] = blend;
 	}
 
 	public List<Triangle> triangleClipAgainstPlane(Vec3d plane_p, Vec3d plane_n) {
@@ -107,14 +108,9 @@ public class Triangle {
 
 			out_tri1.vert[0] = inside_points[0];
 
-			double[] t = new double[1];
-			calcValue(out_tri1.vert, 1, inside_points, outside_points, 0, 0, t[0]);
-			out_tri1.vert[1][POS_DATA] = Vec3d.vectorIntersectPlane(plane_p, plane_n, inside_points[0][POS_DATA],
-					outside_points[0][POS_DATA], t);
+			cut(out_tri1.vert, 1, inside_points[0], outside_points[0], plane_p, plane_n);
 
-			calcValue(out_tri1.vert, 2, inside_points, outside_points, 0, 1, t[0]);
-			out_tri1.vert[2][POS_DATA] = Vec3d.vectorIntersectPlane(plane_p, plane_n, inside_points[0][POS_DATA],
-					outside_points[1][POS_DATA], t);
+			cut(out_tri1.vert, 2, inside_points[0], outside_points[1], plane_p, plane_n);
 
 			return Collections.singletonList(out_tri1);
 		}
@@ -125,19 +121,14 @@ public class Triangle {
 
 			out_tri1.uniforms = Arrays.copyOf(uniforms, uniforms.length);
 			out_tri2.uniforms = Arrays.copyOf(uniforms, uniforms.length);
-			double[] t = new double[1];
 
 			out_tri1.vert[0] = inside_points[0];
 			out_tri1.vert[1] = inside_points[1];
-			calcValue(out_tri1.vert, 2, inside_points, outside_points, 0, 0, t[0]);
-			out_tri1.vert[2][POS_DATA] = Vec3d.vectorIntersectPlane(plane_p, plane_n, inside_points[0][POS_DATA],
-					outside_points[0][POS_DATA], t);
+			cut(out_tri1.vert, 2, inside_points[0], outside_points[0], plane_p, plane_n);
 
 			out_tri2.vert[0] = inside_points[1];
 			out_tri2.vert[1] = out_tri1.vert[2];
-			calcValue(out_tri2.vert, 2, inside_points, outside_points, 1, 0, t[0]);
-			out_tri2.vert[2][POS_DATA] = Vec3d.vectorIntersectPlane(plane_p, plane_n, inside_points[1][POS_DATA],
-					outside_points[0][POS_DATA], t);
+			cut(out_tri2.vert, 2, inside_points[1], outside_points[0], plane_p, plane_n);
 
 			return Arrays.asList(out_tri1, out_tri2);
 		}
@@ -145,15 +136,17 @@ public class Triangle {
 		return Collections.emptyList();
 	}
 
-	private static void calcValue(Vec4d[][] out, int i, Vec4d[][] inside_values, Vec4d[][] outside_values, int in,
-			int o, double t) {
-		int len = inside_values[in].length;
-		out[i] = new Vec4d[len];
-		for (int j = 1; j < len; j++) {
-			Vec4d inside = inside_values[in][j];
-			Vec4d outside = outside_values[o][j];
-			out[i][j] = new Vec4d(t * (outside.x - inside.x) + inside.x, t * (outside.y - inside.y) + inside.y,
-					t * (outside.z - inside.z) + inside.z, t * (outside.w - inside.w) + inside.w);
+	/** Creates the vertex where the edge between two vertices crosses the plane. */
+	private static void cut(Vec4d[][] out, int i, Vec4d[] inside, Vec4d[] outside, Vec3d plane_p, Vec3d plane_n) {
+		double[] tr = new double[1];
+		out[i] = new Vec4d[inside.length];
+		out[i][POS_DATA] = Vec3d.vectorIntersectPlane(plane_p, plane_n, inside[POS_DATA], outside[POS_DATA], tr);
+		double t = tr[0];
+		for (int j = POS_DATA + 1; j < inside.length; j++) {
+			Vec4d in = inside[j];
+			Vec4d ou = outside[j];
+			out[i][j] = new Vec4d(t * (ou.x - in.x) + in.x, t * (ou.y - in.y) + in.y, t * (ou.z - in.z) + in.z,
+					t * (ou.w - in.w) + in.w);
 		}
 	}
 
@@ -167,13 +160,14 @@ public class Triangle {
 		Vec2i p2 = new Vec2i(this.vert[1][Triangle.POS_DATA]);
 		Vec2i p3 = new Vec2i(this.vert[2][Triangle.POS_DATA]);
 
-		Vec4d uv1 = this.vert[0][Triangle.TEX_DATA];
-		Vec4d uv2 = this.vert[1][Triangle.TEX_DATA];
-		Vec4d uv3 = this.vert[2][Triangle.TEX_DATA];
+		// These are swapped in place, but clipped triangles share their vertices
+		Vec4d uv1 = new Vec4d(this.vert[0][Triangle.TEX_DATA]);
+		Vec4d uv2 = new Vec4d(this.vert[1][Triangle.TEX_DATA]);
+		Vec4d uv3 = new Vec4d(this.vert[2][Triangle.TEX_DATA]);
 
-		Vec4d c1 = this.vert[0][Triangle.COLOR_DATA];
-		Vec4d c2 = this.vert[1][Triangle.COLOR_DATA];
-		Vec4d c3 = this.vert[2][Triangle.COLOR_DATA];
+		Vec4d c1 = new Vec4d(this.vert[0][Triangle.COLOR_DATA]);
+		Vec4d c2 = new Vec4d(this.vert[1][Triangle.COLOR_DATA]);
+		Vec4d c3 = new Vec4d(this.vert[2][Triangle.COLOR_DATA]);
 
 		// TODO perform this with all vert elements
 		if (p2.y < p1.y) {
@@ -298,8 +292,7 @@ public class Triangle {
 					c_a = (1.0f - t) * c_s.w + t * c_e.w;
 
 					if (tex_w > gpu.depthBuffer[i * W + j]) {
-						gpu.ctx.set(j, i, gpu.tm.sample(tex_u / tex_w, tex_v / tex_w, this, c_r, c_g, c_b, c_a));
-						gpu.depthBuffer[i * W + j] = (float) tex_w;
+						gpu.fragment(j, i, tex_w, gpu.tm.sample(tex_u / tex_w, tex_v / tex_w, this, c_r, c_g, c_b, c_a), this);
 					}
 
 					t += tstep;
@@ -392,8 +385,7 @@ public class Triangle {
 					c_a = (1.0f - t) * c_s.w + t * c_e.w;
 
 					if (tex_w > gpu.depthBuffer[i * W + j]) {
-						gpu.ctx.set(j, i, gpu.tm.sample(tex_u / tex_w, tex_v / tex_w, this, c_r, c_g, c_b, c_a));
-						gpu.depthBuffer[i * W + j] = (float) tex_w;
+						gpu.fragment(j, i, tex_w, gpu.tm.sample(tex_u / tex_w, tex_v / tex_w, this, c_r, c_g, c_b, c_a), this);
 					}
 
 					t += tstep;
@@ -432,7 +424,7 @@ public class Triangle {
 
 	public void clipAndBlit(GPU3D gpu) {
 		//outline(gpu);
-		int w = gpu.ctx.getWidth() - 1;
+		int w = gpu.ctx.getWidth(); // The right end of a scanline is exclusive
 		int h = gpu.ctx.getHeight() - 1;
 		Deque<Triangle> trisToClip = new ArrayDeque<>();
 		trisToClip.add(this);
@@ -479,7 +471,6 @@ public class Triangle {
 	}
 
 	public void triangle(GPUContext ctx, int x0, int y0, int x1, int y1, int x2, int y2, int col) {
-		System.out.println("Triangle: " + x0 + ":" + y0 + ", " + x1 + ":" + y1 + ", " + x2 + ":" + y2);
 		line(ctx, x0, y0, x1, y1, col);
 		line(ctx, x1, y1, x2, y2, col);
 		line(ctx, x2, y2, x0, y0, col);

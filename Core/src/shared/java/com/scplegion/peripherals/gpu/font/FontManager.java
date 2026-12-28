@@ -1,7 +1,7 @@
 package com.scplegion.peripherals.gpu.font;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.scplegion.peripherals.api.LuaException;
 import com.scplegion.peripherals.gpu.font.Font.CustomFont;
@@ -18,20 +18,19 @@ public class FontManager {
 		DEF = f;
 	}
 
-	public static Map<String, Font> fonts = new HashMap<>();
+	public static Map<String, Font> fonts = new ConcurrentHashMap<>();
 	public static Font DEF;
 
 	public static Font getOrLoadFont(Map<String, CustomFont> internalFonts, String s) throws LuaException {
 		Font f = fonts.get(s);
 		if(f != null)return f.getFont(internalFonts);
+		if(!s.matches("[a-z0-9_]+"))throw new LuaException("Font file not found");
 		try{
 			f = Font.load(s);
 		}catch(Throwable e){
-			fonts.put(s, Font.MISSING);
 			throw new LuaException(e.getMessage());
 		}
 		if(f == null){
-			fonts.put(s, Font.MISSING);
 			throw new LuaException("Font file not found");
 		}
 		fonts.put(s, f);

@@ -14,10 +14,26 @@ public class ParamCheck {
 	}
 
 	public static int optionalInt(Object[] a, int arg, int def) throws LuaException {
-		if (arg < a.length) {
+		if (arg < a.length && a[arg] != null) {
 			return getInt(a, arg);
 		} else
 			return def;
+	}
+
+	/**
+	 * Colors are unsigned 32 bit ARGB values in Lua, opaque ones do not fit into a signed int.
+	 */
+	public static int getColor(Object[] a, int arg) throws LuaException {
+		isNumber(a, arg);
+		return (int) ((Double) a[arg]).longValue();
+	}
+
+	public static int optionalColor(Object[] a, int arg, int def) throws LuaException {
+		return arg < a.length && a[arg] != null ? getColor(a, arg) : def;
+	}
+
+	public static boolean optionalBoolean(Object[] a, int arg, boolean def) throws LuaException {
+		return arg < a.length && a[arg] != null ? getBoolean(a, arg) : def;
 	}
 
 	public static int getInt(Object[] a, int arg) throws LuaException {
@@ -32,7 +48,7 @@ public class ParamCheck {
 
 	public static String getString(Object[] a, int arg) throws LuaException {
 		if (!(arg < a.length && a[arg] != null)) {
-			throw new LuaException("Bad argument #" + (arg + 1) + ": (expected Number)");
+			throw new LuaException("Bad argument #" + (arg + 1) + ": (expected String)");
 		}
 		return a[arg].toString();
 	}
