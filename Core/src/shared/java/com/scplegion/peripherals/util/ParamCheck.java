@@ -1,6 +1,8 @@
 package com.scplegion.peripherals.util;
 
 import java.util.Arrays;
+import java.util.Map;
+import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 
 import com.scplegion.peripherals.api.LuaException;
@@ -60,19 +62,29 @@ public class ParamCheck {
 		return (Boolean) a[arg];
 	}
 
+	/** Numbers given as separate arguments or as one table. */
 	public static IntStream ints(Object[] a, int arg) throws LuaException {
-		return Arrays.stream(a, arg, a.length).mapToInt(e -> {
-			if (e instanceof Double d)
-				return MathHelper.floor(d);
-			else
-				throw new LuaException("Bad argument #" + (arg + 1) + "-" + a.length + ": (expected Number)");
-		});
+		return numbers(a, arg).mapToInt(MathHelper::floor);
 	}
 
+	/** Like ints, but the values are unsigned 32 bit numbers. */
 	public static IntStream uints(Object[] a, int arg) throws LuaException {
-		return Arrays.stream(a, arg, a.length).mapToInt(e -> {
+		return numbers(a, arg).mapToInt(d -> (int) (long) d);
+	}
+
+	private static DoubleStream numbers(Object[] a, int arg) throws LuaException {
+		if (a.length == arg + 1 && a[arg] instanceof Map<?, ?> table) {
+			return IntStream.rangeClosed(1, table.size()).mapToDouble(i -> {
+				if (table.get((double) i) instanceof Double d)
+					return d;
+				else
+					throw new LuaException("Bad argument #" + (arg + 1) + ": (expected a list of Numbers, bad value at " + i + ")");
+			});
+		}
+		if (arg >= a.length)return DoubleStream.empty();
+		return Arrays.stream(a, arg, a.length).mapToDouble(e -> {
 			if (e instanceof Double d)
-				return (int) d.longValue();
+				return d;
 			else
 				throw new LuaException("Bad argument #" + (arg + 1) + "-" + a.length + ": (expected Number)");
 		});

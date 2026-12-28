@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.7-SNAPSHOT'
+	id 'fabric-loom' version '1.11-SNAPSHOT'
 	id 'maven-publish'
 }
 
@@ -21,7 +21,7 @@ maven {
         }
     }
     maven {
-    url "https://squiddev.cc/maven/"
+    url "https://maven.squiddev.cc"
     content {
       includeGroup("cc.tweaked")
       includeModule("org.squiddev", "Cobalt")
@@ -62,8 +62,8 @@ dependencies {
     
     modImplementation "me.shedaniel.cloth.api:cloth-utils-v1:2.0.54"
     
-    modCompileOnly("cc.tweaked:cc-tweaked-1.21-fabric-api:1.111.0")
-    modImplementation("cc.tweaked:cc-tweaked-1.21-fabric:1.111.0")
+    modCompileOnly("cc.tweaked:cc-tweaked-1.21.1-fabric-api:${project.cc_version}")
+    modImplementation("cc.tweaked:cc-tweaked-1.21.1-fabric:${project.cc_version}")
     
 	implementation "com.electronwill.night-config:core:3.8.0"
     implementation "com.electronwill.night-config:toml:3.8.0"
@@ -78,10 +78,6 @@ dependencies {
 	modImplementation ("curse.maven:jade-324717:5493289")
 }
 
-loom {
-	accessWidenerPath = file("src/main/resources/legion_peripherals.accesswidener")
-}
-
 sourceSets {
 	main {
 		java {
@@ -91,6 +87,27 @@ sourceSets {
 		resources {
 			srcDir "../NeoForge/src/platform-shared/resources"
 			srcDir "../Core/src/shared/resources"
+		}
+	}
+	gametest {
+		java.srcDir "../NeoForge/src/gametest/java"
+		compileClasspath += main.output + main.compileClasspath
+		runtimeClasspath += main.output + main.runtimeClasspath
+	}
+}
+
+loom {
+	accessWidenerPath = file("src/main/resources/legion_peripherals.accesswidener")
+
+	// In-game tests: ./gradlew runGameTestServer
+	runs {
+		gameTestServer {
+			server()
+			name "Game Test Server"
+			source sourceSets.gametest
+			vmArg "-Dfabric-api.gametest"
+			vmArg "-Dlegion_peripherals.examples=${file('../examples').absolutePath}"
+			runDir "run/gameTestServer"
 		}
 	}
 }

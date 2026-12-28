@@ -11,6 +11,8 @@ public class Config {
 		public IntValue maxScreenSize;
 		public IntValue maxVRAMSize;
 		public IntValue maxMonitorResolution;
+		public IntValue maxCameraResolution;
+		public IntValue maxCameraDistance;
 
 		private Server(ModConfigSpec.Builder builder) {
 			maxScreenSize = builder.comment("Max Screen Size").translation("config.legion_peripherals.maxScreenSize").
@@ -23,6 +25,14 @@ public class Config {
 					"Every change of a monitor sends all of its pixels to the players nearby, and the amount of data grows with the square of this value").
 					translation("config.legion_peripherals.maxMonitorResolution").
 					defineInRange("maxMonitorResolution", 64, 16, 256);
+
+			maxCameraResolution = builder.comment("Maximum width and height of the pictures taken by cameras").
+					translation("config.legion_peripherals.maxCameraResolution").
+					defineInRange("maxCameraResolution", 256, 16, 1024);
+
+			maxCameraDistance = builder.comment("How many blocks far the cameras can see, unloaded chunks are never loaded by them").
+					translation("config.legion_peripherals.maxCameraDistance").
+					defineInRange("maxCameraDistance", 64, 8, 256);
 		}
 	}
 
@@ -55,13 +65,15 @@ public class Config {
 		SERVER = specPair.getLeft();
 	}
 
-	public static int maxScreenSize = 16, maxVRAMSize = 16 * 1024 * 1024, maxMonitorResolution = 64;
+	public static int maxScreenSize = 16, maxVRAMSize = 16 * 1024 * 1024, maxMonitorResolution = 64, maxCameraResolution = 256, maxCameraDistance = 64;
 
 	public static void load(ModConfig modConfig) {
 		if (modConfig.getType() == ModConfig.Type.SERVER) {
 			maxScreenSize = SERVER.maxScreenSize.get();
 			maxVRAMSize = SERVER.maxVRAMSize.get();
 			maxMonitorResolution = SERVER.maxMonitorResolution.get();
+			maxCameraResolution = SERVER.maxCameraResolution.get();
+			maxCameraDistance = SERVER.maxCameraDistance.get();
 		}
 	}
 }

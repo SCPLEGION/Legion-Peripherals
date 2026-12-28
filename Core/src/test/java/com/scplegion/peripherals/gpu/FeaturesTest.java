@@ -228,4 +228,17 @@ class FeaturesTest {
 			assertEquals("Font file not found", assertThrows(LuaException.class, () -> call(gpu, "setFont", "nope")).getMessage());
 		call(gpu, "drawText", 1, 1, "ok");
 	}
+
+	@Test // Big pictures do not fit into the arguments of a function
+	void pixelsAsTable() {
+		java.util.Map<Object, Object> table = new java.util.HashMap<>();
+		for (int i = 1; i <= 6; i++) table.put((double) i, hex(0xFF000000 | i));
+		call(gpu, "drawBuffer", 2, 1, 3, 1, table);
+		assertEquals(0xFF000001, pixel(gpu, 1, 0));
+		assertEquals(0xFF000006, pixel(gpu, 3, 1));
+		Object img = get(gpu, "imageFromBuffer", 2, table);
+		assertEquals(3, get(img, "getHeight"));
+		table.remove(2.0);
+		assertThrows(LuaException.class, () -> call(gpu, "drawBuffer", 1, 1, 3, 1, table));
+	}
 }

@@ -5,6 +5,7 @@
 	"block.legion_peripherals.redstone_port": "Redstone Port",
 	"block.legion_peripherals.keyboard": "Keyboard",
 	"block.legion_peripherals.keyboard_dongle": "Portable Keyboard Dongle",
+	"block.legion_peripherals.camera": "Camera",
 	
 	"item.legion_peripherals.gpu_chip": "GPU Chip",
 	"item.legion_peripherals.gpu_chip_raw": "Raw GPU Chip",
@@ -35,6 +36,8 @@
 	"config.legion_peripherals.maxScreenSize": "Max Screen Size",
 	"config.legion_peripherals.maxVRAMSize": "Maximum VRAM Size in GPU peripherals",
 	"config.legion_peripherals.maxMonitorResolution": "Maximum pixels per monitor block",
+	"config.legion_peripherals.maxCameraResolution": "Maximum size of camera pictures",
+	"config.legion_peripherals.maxCameraDistance": "Maximum view distance of cameras",
 	
 	"key.categories.legion_peripherals": "Legion Peripherals",
 	"key.legion_peripherals.mouse_lock": "Lock mouse (while a keyboard is open)",
@@ -44,6 +47,7 @@
 	"tooltip.legion_peripherals.gpu": "Drives the monitor blocks and performs image manipulation functions. See the wiki for the list of functions.",
 	"tooltip.legion_peripherals.wdt": "Restarts the attached computer if the running program crashes or times out for some reason. See the wiki for more info.",
 	"tooltip.legion_peripherals.redstone_port": "More redstone sides for your computer",
+	"tooltip.legion_peripherals.camera": "Takes pictures of the blocks and entities in front of it. Draw them with a GPU or save them as an image.",
 	"tooltip.legion_peripherals.portable_keyboard.bound": "Bound to (%s, %s, %s)",
 	"tooltip.legion_peripherals.portable_keyboard.info": "Sneak + Right Click to bind to a Portable Keyboard Dongle",
 	

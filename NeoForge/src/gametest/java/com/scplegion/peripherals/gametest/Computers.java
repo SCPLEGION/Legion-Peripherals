@@ -25,7 +25,7 @@ class Computers {
 	/** Runs the code on a new computer, it has to end without an error. */
 	Computers(GameTestHelper helper, BlockPos pos, String lua) {
 		int id = NEXT_ID.incrementAndGet();
-		dir = helper.getLevel().getServer().getWorldPath(new LevelResource("computercraft")).resolve("computer").resolve(Integer.toString(id));
+		dir = helper.getLevel().getServer().getWorldPath(LevelResource.ROOT).resolve("computercraft").resolve("computer").resolve(Integer.toString(id));
 		try {
 			Files.createDirectories(dir);
 			try (var files = Files.list(EXAMPLES)) {
@@ -51,16 +51,24 @@ class Computers {
 		helper.runAfterDelay(3, () -> be.createServerComputer().turnOn());
 	}
 
-	void assertDone() {
+	/** Empty while the program is running. */
+	private String result() {
 		Path result = dir.resolve("result");
-		String r;
 		try {
-			r = Files.exists(result) ? Files.readString(result) : "";
+			return Files.exists(result) ? Files.readString(result) : "";
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
-		if (r.isEmpty())throw new GameTestAssertException("The program is still running");
-		if (!r.equals("ok"))throw new GameTestAssertException(r);
+	}
+
+	void assertDone() {
+		assertNotFailed();
+		if (result().isEmpty())throw new GameTestAssertException("The program is still running");
+	}
+
+	void assertNotFailed() {
+		String r = result();
+		if (!r.isEmpty() && !r.equals("ok"))throw new GameTestAssertException(r);
 	}
 
 	/** Runs the task once the programs created a file called ready. */
@@ -85,13 +93,21 @@ class Computers {
 		return Files.exists(dir.resolve(name));
 	}
 
-	/** Runs an example that never ends for a while. */
+	/** Ends an example that would run forever. */
+	void stopExample() {
+		write("stop");
+	}
+
+	/** Runs an example for at least two seconds and until stopExample is called. */
 	static String example(String name) {
 		return """
 				parallel.waitForAny(function()
 					local fn = assert(loadfile("%s.lua", nil, _ENV))
 					fn()
-				end, function() sleep(2) end)
+				end, function()
+					sleep(2)
+					while not fs.exists("stop") do sleep(0.1) end
+				end)
 				""".formatted(name);
 	}
 }

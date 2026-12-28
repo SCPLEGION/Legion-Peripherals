@@ -6,6 +6,7 @@
 	"legion_peripherals:redstone_port",
 	"legion_peripherals:wdt",
 	"legion_peripherals:keyboard",
-	"legion_peripherals:keyboard_dongle"
+	"legion_peripherals:keyboard_dongle",
+	"legion_peripherals:camera"
   ]
 }

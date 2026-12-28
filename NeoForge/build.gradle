@@ -11,6 +11,10 @@ group = mod_group_id
 
 repositories {
     maven {
+        url "https://maven.squiddev.cc"
+        content { includeGroup "cc.tweaked" }
+    }
+    maven {
         url = "https://maven.theillusivec4.top/"
     }
     maven {
@@ -61,6 +65,7 @@ def useLib = System.getProperty("useLib")
 // In-game tests: ./gradlew runGameTestServer
 sourceSets {
 	gametest {
+		java.srcDir "src/gametest-neoforge/java"
 		compileClasspath += main.output + main.compileClasspath
 		runtimeClasspath += main.output + main.runtimeClasspath
 	}
@@ -168,7 +173,7 @@ dependencies {
   	implementation "curse.maven:the-one-probe-245211:5502323"
     implementation "curse.maven:jade-324717:5529595"
   	
-  	implementation 'maven.modrinth:cc-tweaked:h6qYZ1UT'
+  	implementation("cc.tweaked:cc-tweaked-1.21.1-forge:${cc_version}") { transitive = false }
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

@@ -3,6 +3,7 @@ package com.scplegion.peripherals.cc;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.scplegion.peripherals.api.IComputer;
 import com.scplegion.peripherals.api.ITMLuaObject;
@@ -11,6 +12,7 @@ import com.scplegion.peripherals.api.MainThreadTask;
 
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.IDynamicLuaObject;
+import dan200.computercraft.api.lua.ILuaCallback;
 import dan200.computercraft.api.lua.ILuaContext;
 import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -81,15 +83,30 @@ public class CCComputer implements IComputer {
 	}
 	public MethodResult toResult(Object[] ret, ILuaContext context) throws dan200.computercraft.api.lua.LuaException {
 		if (ret != null && ret.length == 1 && ret[0] instanceof MainThreadTask t) {
-			return context.executeMainThreadTask(() -> {
+			AtomicReference<MainThreadTask> next = new AtomicReference<>();
+			return andThen(context.executeMainThreadTask(() -> {
 				try {
-					return mapTo(t.task().get());
+					Object[] r = t.task().get();
+					if (r != null && r.length == 1 && r[0] instanceof MainThreadTask more) {
+						next.set(more);
+						return new Object[0];
+					}
+					return mapTo(r);
 				} catch (LuaException e) {
 					throw toLuaException(e);
 				}
-			});
+			}), next, context);
 		}
 		return MethodResult.of(mapTo(ret));
+	}
+
+	/** Starts the next task when a task returned another one, instead of giving the result to the program. */
+	private MethodResult andThen(MethodResult task, AtomicReference<MainThreadTask> next, ILuaContext context) throws dan200.computercraft.api.lua.LuaException {
+		ILuaCallback callback = task.getCallback();
+		if (callback == null) {
+			return next.get() == null ? task : toResult(new Object[] {next.get()}, context);
+		}
+		return MethodResult.yield(task.getResult(), args -> andThen(callback.resume(args), next, context));
 	}
 
 	public class Obj implements IDynamicLuaObject {

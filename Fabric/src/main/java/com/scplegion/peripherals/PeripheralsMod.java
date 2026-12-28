@@ -44,7 +44,7 @@ public class PeripheralsMod implements ModInitializer {
 			if (b instanceof AbstractPeripheralBlockEntity be)
 				return be.getCCPeripheral();
 			return null;
-		}, Content.gpuBE.get(), Content.redstonePortBE.get(), Content.wdtBE.get(), Content.keyboardBE.get());
+		}, Content.gpuBE.get(), Content.redstonePortBE.get(), Content.wdtBE.get(), Content.keyboardBE.get(), Content.cameraBE.get());
 		Network.initCommon();
 		FontManager.init();
 	}

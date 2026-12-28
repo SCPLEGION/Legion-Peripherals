@@ -66,5 +66,6 @@ public class PeripheralsMod {
 		event.registerBlockEntity(PeripheralCapability.get(), Content.wdtBE.get(), (be, side) -> be.getCCPeripheral());
 		event.registerBlockEntity(PeripheralCapability.get(), Content.redstonePortBE.get(), (be, side) -> be.getCCPeripheral());
 		event.registerBlockEntity(PeripheralCapability.get(), Content.keyboardBE.get(), (be, side) -> be.getCCPeripheral());
+		event.registerBlockEntity(PeripheralCapability.get(), Content.cameraBE.get(), (be, side) -> be.getCCPeripheral());
 	}
 }

@@ -17,12 +17,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType.BlockEntitySupplie
 
 import com.mojang.serialization.Codec;
 
+import com.scplegion.peripherals.block.CameraBlock;
 import com.scplegion.peripherals.block.GPUBlock;
 import com.scplegion.peripherals.block.KeyboardBlock;
 import com.scplegion.peripherals.block.KeyboardDongleBlock;
 import com.scplegion.peripherals.block.MonitorBlock;
 import com.scplegion.peripherals.block.RedstonePortBlock;
 import com.scplegion.peripherals.block.WatchDogTimerBlock;
+import com.scplegion.peripherals.block.entity.CameraBlockEntity;
 import com.scplegion.peripherals.block.entity.GPUBlockEntity;
 import com.scplegion.peripherals.block.entity.KeyboardBlockEntity;
 import com.scplegion.peripherals.block.entity.MonitorBlockEntity;
@@ -42,6 +44,7 @@ public class Content {
 	public static final GameObject<RedstonePortBlock> redstonePort = blockWithItem("redstone_port", RedstonePortBlock::new);
 	public static final GameObject<KeyboardBlock> keyboard = blockWithItem("keyboard", KeyboardBlock::new);
 	public static final GameObject<KeyboardDongleBlock> keyboard_dongle = blockWithItem("keyboard_dongle", KeyboardDongleBlock::new);
+	public static final GameObject<CameraBlock> camera = blockWithItem("camera", CameraBlock::new);
 
 	public static final GameObject<Item> gpuChip = item("gpu_chip", () -> new Item(new Item.Properties()));
 	public static final GameObject<Item> gpuChipRaw = item("gpu_chip_raw", () -> new Item(new Item.Properties()));
@@ -53,6 +56,7 @@ public class Content {
 	public static final GameObjectBlockEntity<WatchDogTimerBlockEntity> wdtBE = blockEntity("wdt", WatchDogTimerBlockEntity::new, wdt);
 	public static final GameObjectBlockEntity<RedstonePortBlockEntity> redstonePortBE = blockEntity("redstone_port", RedstonePortBlockEntity::new, redstonePort);
 	public static final GameObjectBlockEntity<KeyboardBlockEntity> keyboardBE = blockEntity("keyboard", KeyboardBlockEntity::new, keyboard, keyboard_dongle);
+	public static final GameObjectBlockEntity<CameraBlockEntity> cameraBE = blockEntity("camera", CameraBlockEntity::new, camera);
 
 	public static final GameObject<MenuType<KeyboardMenu>> keyboardMenu = menu("keyboard", KeyboardMenu::new);
 

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "legion_peripherals_gametest",
+  "version": "1.0.0",
+  "name": "Legion Peripherals tests",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.scplegion.peripherals.gametest.TestTicks"],
+    "fabric-gametest": ["com.scplegion.peripherals.gametest.PeripheralTests"]
+  },
+  "depends": {
+    "legion_peripherals": "*"
+  }
+}
